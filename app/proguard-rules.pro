@@ -12,11 +12,11 @@
 # ------------------------------------------------------------------------------
 # 1. App Data Models, TOTP, Bulk Import & Sync Payloads (Moshi / JSON / Prefs)
 # ------------------------------------------------------------------------------
--keep class com.example.data.model.** { *; }
--keep class com.example.totp.** { *; }
--keep class com.example.bulkimport.** { *; }
--keep class com.example.data.sync.** { *; }
--keep class com.example.security.** { *; }
+-keep class com.MyPay.pos.data.model.** { *; }
+-keep class com.MyPay.pos.totp.** { *; }
+-keep class com.MyPay.pos.bulkimport.** { *; }
+-keep class com.MyPay.pos.data.sync.** { *; }
+-keep class com.MyPay.pos.security.** { *; }
 
 # Moshi reflective & codegen adapters
 -keep @com.squareup.moshi.JsonClass class * { *; }
