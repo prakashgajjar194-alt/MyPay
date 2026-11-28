@@ -1,0 +1,123 @@
+{
+  "entities": {
+    "users": {
+      "title": "User",
+      "description": "User profile with role-based access control (superadmin / admin / user)",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User email address"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name"
+        },
+        "mobile": {
+          "type": "string",
+          "description": "Contact number"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["superadmin", "admin", "user"],
+          "description": "Access control role: superadmin (Prakash Gajjar) has full power, admin manages licenses & proposes plans, user has POS only"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when user was registered"
+        },
+        "adminBadgeId": {
+          "type": "string",
+          "description": "Assigned unique admin badge ID"
+        }
+      },
+      "required": ["email", "role"]
+    },
+    "system": {
+      "title": "SystemConfig",
+      "description": "Global system configurations like SBI subscription payment bank details (SuperAdmin only)",
+      "type": "object",
+      "properties": {
+        "bankName": { "type": "string" },
+        "accountNumber": { "type": "string" },
+        "ifscCode": { "type": "string" },
+        "accountHolder": { "type": "string" },
+        "upiId": { "type": "string" },
+        "lastUpdated": { "type": "string" },
+        "updatedBy": { "type": "string" }
+      },
+      "required": ["bankName", "accountNumber", "ifscCode"]
+    },
+    "plans": {
+      "title": "SubscriptionPlan",
+      "description": "Subscription plans created by admins and approved by SuperAdmin",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "duration": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["approved", "pending_approval", "rejected"] },
+        "createdBy": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "approvedBy": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["name", "price", "duration", "status"]
+    },
+    "licenses": {
+      "title": "License",
+      "description": "Merchant license keys managed by authorized admins",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string" },
+        "shopName": { "type": "string" },
+        "mobile": { "type": "string" },
+        "plan": { "type": "string" },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "unused", "revoked"] },
+        "expiryDate": { "type": "string" },
+        "createdDate": { "type": "string" },
+        "createdBy": { "type": "string" }
+      },
+      "required": ["key", "shopName", "mobile", "plan", "amount", "status"]
+    },
+    "inventory": {
+      "title": "InventoryItem",
+      "description": "Kirana & merchant store stock and product catalog",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "nameGujarati": { "type": "string" },
+        "category": { "type": "string" },
+        "sellingPrice": { "type": "number" },
+        "costPrice": { "type": "number" },
+        "stockQuantity": { "type": "number" },
+        "unit": { "type": "string" },
+        "lowStockThreshold": { "type": "number" },
+        "barcode": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["name", "category", "sellingPrice", "stockQuantity", "unit"]
+    },
+    "transactions": {
+      "title": "Transaction",
+      "description": "Counter UPI payment transaction records",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string" },
+        "upiRef": { "type": "string" },
+        "time": { "type": "string" },
+        "date": { "type": "string" },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["success", "pending", "failed"] },
+        "announced": { "type": "boolean" },
+        "app": { "type": "string" }
+      },
+      "required": ["customerName", "upiRef", "amount", "status"]
+    }
+  }
+}

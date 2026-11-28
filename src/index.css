@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #000f1d;
+  --color-primary-container: #0f2537;
+  --color-on-primary: #ffffff;
+  --color-on-primary-container: #788da3;
+  --color-primary-fixed: #cfe5fd;
+  --color-primary-fixed-dim: #b3c9e0;
+  --color-on-primary-fixed: #061d2f;
+  --color-on-primary-fixed-variant: #34495c;
+  --color-inverse-primary: #b3c9e0;
+
+  --color-secondary: #006d43;
+  --color-secondary-container: #75f8b3;
+  --color-on-secondary: #ffffff;
+  --color-on-secondary-container: #007147;
+  --color-secondary-fixed: #78fbb6;
+  --color-secondary-fixed-dim: #59de9b;
+  --color-on-secondary-fixed: #002111;
+  --color-on-secondary-fixed-variant: #005232;
+
+  --color-tertiary: #1a0900;
+  --color-tertiary-container: #3a1b00;
+  --color-on-tertiary: #ffffff;
+  --color-on-tertiary-container: #d17200;
+  --color-tertiary-fixed: #ffdcc3;
+  --color-tertiary-fixed-dim: #ffb77d;
+  --color-on-tertiary-fixed: #2f1500;
+  --color-on-tertiary-fixed-variant: #6e3900;
+
+  --color-surface: #f7f9fb;
+  --color-surface-dim: #d8dadc;
+  --color-surface-bright: #f7f9fb;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f2f4f6;
+  --color-surface-container: #eceef0;
+  --color-surface-container-high: #e6e8ea;
+  --color-surface-container-highest: #e0e3e5;
+  --color-on-surface: #191c1e;
+  --color-on-surface-variant: #43474c;
+  --color-outline: #74777d;
+  --color-outline-variant: #c3c7cd;
+  --color-surface-tint: #4c6075;
+  --color-background: #f7f9fb;
+  --color-on-background: #191c1e;
+
+  --color-error: #ba1a1a;
+  --color-error-container: #ffdad6;
+  --color-on-error: #ffffff;
+  --color-on-error-container: #93000a;
+
+  --font-display-currency: "Space Grotesk", "Noto Sans Gujarati", sans-serif;
+  --font-display-currency-mobile: "Space Grotesk", "Noto Sans Gujarati", sans-serif;
+  --font-headline-lg: "Space Grotesk", "Noto Sans Gujarati", sans-serif;
+  --font-headline-lg-mobile: "Space Grotesk", "Noto Sans Gujarati", sans-serif;
+  --font-headline-md: "Space Grotesk", "Noto Sans Gujarati", sans-serif;
+  --font-headline-sm: "Space Grotesk", "Noto Sans Gujarati", sans-serif;
+  --font-keypad-num: "Space Grotesk", sans-serif;
+  --font-label-lg: "Space Grotesk", "Noto Sans Gujarati", sans-serif;
+  --font-label-md: "Noto Sans", "Noto Sans Gujarati", sans-serif;
+  --font-label-sm: "Noto Sans", "Noto Sans Gujarati", sans-serif;
+  --font-body-lg: "Noto Sans", "Noto Sans Gujarati", sans-serif;
+  --font-body-md: "Noto Sans", "Noto Sans Gujarati", sans-serif;
+  --font-body-sm: "Noto Sans", "Noto Sans Gujarati", sans-serif;
+
+  --spacing-gutter: 1rem;
+  --spacing-gutter-mobile: 0.75rem;
+  --spacing-margin: 1.5rem;
+  --spacing-margin-mobile: 1rem;
+  --spacing-space-xs: 0.25rem;
+  --spacing-space-sm: 0.5rem;
+  --spacing-space-md: 1rem;
+  --spacing-space-lg: 1.5rem;
+  --spacing-space-xl: 2rem;
+  --spacing-space-2xl: 3rem;
+}
+
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+  vertical-align: middle;
+  font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+
+.material-symbols-fill {
+  font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 24 !important;
+}
+
+@keyframes cursor-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.animate-blink {
+  animation: cursor-blink 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.tactile-key {
+  box-shadow: 0 2px 4px -1px rgba(15, 37, 55, 0.06), 0 1px 2px -1px rgba(15, 37, 55, 0.04);
+  transition: all 0.1s ease;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tactile-key:active {
+  transform: translateY(1px);
+  background-color: #f2f4f6;
+}
+
+/* Custom scrollbar hide for horizontal tabs */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+body {
+  min-height: 100dvh;
+  touch-action: manipulation;
+}

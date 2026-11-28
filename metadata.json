@@ -1,0 +1,6 @@
+{
+  "name": "MyPay",
+  "description": "Bilingual (Gujarati & English) Merchant UPI POS & Audio Soundbox Application for grocery stores",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

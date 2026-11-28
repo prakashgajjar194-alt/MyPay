@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Auto Backup rules for Android 11 and lower (API <= 30).
+   Explicitly excludes authentication session tokens, TOTP vault secrets,
+   quick-unlock credentials, and pending registration data from cloud backup.
+   Non-sensitive POS store preferences and offline Room data remain unaffected.
+-->
+<full-backup-content>
+    <exclude domain="sharedpref" path="mypay_auth_session_prefs.xml" />
+    <exclude domain="sharedpref" path="mypay_totp_module_prefs.xml" />
+    <exclude domain="sharedpref" path="mypay_quick_unlock_prefs.xml" />
+    <exclude domain="sharedpref" path="mypay_pending_reg_prefs.xml" />
+</full-backup-content>

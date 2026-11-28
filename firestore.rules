@@ -1,0 +1,75 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.email.lower() == 'prakashgajjar194@gmail.com' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'superadmin')
+      );
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() || (
+        isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'superadmin')
+      );
+    }
+
+    // Users Collection (RBAC Profiles)
+    // Only SuperAdmin can create/assign admin roles, or a user creating their own profile
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (request.auth.uid == userId || isSuperAdmin());
+      allow update: if isSuperAdmin() || (
+        request.auth.uid == userId &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role'])
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    // Bank Details Collection: State Bank of India (SBI) a/c 3211187661, IFSC SBIN0009399
+    // Read: anyone (merchants paying for subscriptions need to view SBI payment details)
+    // Write/Edit/Delete: STRICTLY RESTRICTED TO SUPERADMIN ONLY
+    match /system/{configId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    // Subscription Plans Collection
+    // Read: anyone
+    // Admins can create plans (which enter 'pending_approval' state)
+    // Only SuperAdmin can approve, edit, or delete subscription plans
+    match /plans/{planId} {
+      allow read: if true;
+      allow create: if isAdmin();
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // Licenses Collection (Admins & SuperAdmin can issue/manage licenses)
+    match /licenses/{licenseId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Inventory Collection (Items, stock, categories, prices, units)
+    match /inventory/{itemId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // Counter Transactions Collection
+    match /transactions/{txId} {
+      allow read: if true;
+      allow create: if true;
+      allow update, delete: if isAdmin();
+    }
+  }
+}

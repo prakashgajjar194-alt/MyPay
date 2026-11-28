@@ -1,0 +1,32 @@
+# Supabase Project & Auth Configuration for MyPay POS
+# Verified settings checklist for production Supabase Dashboard:
+# 1. Authentication -> Providers -> Email -> Confirm email = ENABLED
+# 2. Authentication -> URL Configuration -> Site URL = com.mypay.pos://auth/callback
+# 3. Authentication -> URL Configuration -> Redirect URLs includes:
+#      com.mypay.pos://auth/callback
+#      com.mypay.pos://auth/merchant-reset
+#      com.mypay.pos://auth/super-admin-reset
+#      com.mypay.pos://auth/super-admin-totp-reset
+
+[api]
+enabled = true
+schemas = ["public"]
+
+[auth]
+enabled = true
+site_url = "com.mypay.pos://auth/callback"
+additional_redirect_urls = [
+  "com.mypay.pos://auth/callback",
+  "com.mypay.pos://auth/merchant-reset",
+  "com.mypay.pos://auth/super-admin-reset",
+  "com.mypay.pos://auth/super-admin-totp-reset"
+]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true
+secure_password_change = false
