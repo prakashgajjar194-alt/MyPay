@@ -79,6 +79,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -113,6 +114,7 @@ import com.MyPay.pos.ui.components.GoogleDriveRestoreDialog
 import com.MyPay.pos.ui.components.ResponsiveDialogContainer
 import com.MyPay.pos.ui.components.ResponsiveDialogProperties
 import com.MyPay.pos.ui.components.SafeModalCardDialog
+import com.MyPay.pos.ui.components.SyncBackupShareHeaderActions
 import com.MyPay.pos.ui.components.TransactionDetailDialog
 import com.MyPay.pos.ui.localization.LocalAppStrings
 import com.MyPay.pos.ui.localization.toEnglishDigits
@@ -175,6 +177,15 @@ fun LedgerScreen(
     var selectedKhatavahiParty by remember { mutableStateOf<String?>(null) }
     var khatavahiSearchQuery by remember { mutableStateOf("") }
 
+    LaunchedEffect(uiState.pendingKhatavahiParty) {
+        val targetParty = uiState.pendingKhatavahiParty?.trim()
+        if (!targetParty.isNullOrBlank()) {
+            selectedKhatavahiParty = targetParty
+            selectedViewMode = "KHATAVAHI"
+            viewModel.consumePendingKhatavahiParty()
+        }
+    }
+
     val searchQuery = uiState.ledgerSearchQuery
     val now = System.currentTimeMillis()
 
@@ -188,7 +199,7 @@ fun LedgerScreen(
         modifier = modifier
             .fillMaxSize()
             .background(Color(0xFFF8FAFC))
-            .padding(start = 12.dp, end = 12.dp, top = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
         // ==============================================================
         // 🌟 1. TOP HEADER & PRIMARY NAVIGATION TABS (ડેઇલી બુક | ખાતાવહી | રોજમેળ)
@@ -202,14 +213,14 @@ fun LedgerScreen(
                 Text(
                     text = "${strings.ledgerTabKhatavahi} & ${strings.ledgerTabRojmel}",
                     fontWeight = FontWeight.Black,
-                    fontSize = 17.sp,
+                    fontSize = 18.sp,
                     color = BrandTealDark,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = strings.addEntrySub,
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     color = TextSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -217,63 +228,37 @@ fun LedgerScreen(
             }
             Spacer(modifier = Modifier.width(8.dp))
 
-            // Cloud Sync + Drive Backup + Share statement icon buttons
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = { viewModel.syncSupabaseNow() },
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(BrandTealPrimary.copy(alpha = 0.1f))
-                        .testTag("ledger_sync_supabase_button")
-                ) {
-                    Icon(imageVector = Icons.Default.CloudSync, contentDescription = strings.dashSyncNow, tint = BrandTealDark, modifier = Modifier.size(16.dp))
+            // Unified Cloud Sync + Drive Backup + Share statement circular action buttons
+            SyncBackupShareHeaderActions(
+                syncTestTag = "ledger_sync_supabase_button",
+                backupTestTag = "ledger_drive_backup_button",
+                shareTestTag = "ledger_share_statement_button",
+                onSyncClick = { viewModel.syncSupabaseNow() },
+                onBackupClick = { viewModel.setDriveBackupModalOpen(true) },
+                onShareClick = {
+                    val prof = uiState.merchantProfile
+                    val store = prof.storeName
+                    val dateStr = SimpleDateFormat("dd-MMM-yyyy", Locale.ENGLISH).format(Date()).toEnglishDigits()
+                    val totalSales = transactions.filter { it.type == "SELL" }.sumOf { it.amount }
+                    val buyCost = transactions.filter { it.type == "BUY" }.sumOf { it.amount }
+                    val statement = buildString {
+                        appendLine("📊 $store - ${strings.ledgerTabKhatavahi} & ${strings.ledgerTabRojmel}")
+                        if (prof.shopAddress.isNotBlank()) appendLine("📍 ${prof.shopAddress.toEnglishDigits()}")
+                        if (prof.gstNumber.isNotBlank()) appendLine("GSTIN: ${prof.gstNumber.toEnglishDigits()}")
+                        appendLine("${strings.txDetailDate}: $dateStr")
+                        appendLine("${strings.khatavahiJamaSide}: ₹${totalSales.toInt()}".toEnglishDigits())
+                        appendLine("${strings.khatavahiUdharSide}: ₹${buyCost.toInt()}".toEnglishDigits())
+                        appendLine("${strings.rojmelNetBalance}: ₹${(totalSales - buyCost).toInt()}".toEnglishDigits())
+                        appendLine("--------------------------------")
+                        appendLine(strings.appName)
+                    }
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        putExtra(Intent.EXTRA_TEXT, statement)
+                        type = "text/plain"
+                    }
+                    context.safeStartActivity(intent, fallbackChooserTitle = strings.txDetailShareWa)
                 }
-
-                IconButton(
-                    onClick = { viewModel.setDriveBackupModalOpen(true) },
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(BrandTealPrimary.copy(alpha = 0.1f))
-                        .testTag("ledger_drive_backup_button")
-                ) {
-                    Icon(imageVector = Icons.Default.CloudUpload, contentDescription = strings.dashDriveBackup, tint = BrandTealDark, modifier = Modifier.size(16.dp))
-                }
-
-                IconButton(
-                    onClick = {
-                        val prof = uiState.merchantProfile
-                        val store = prof.storeName
-                        val dateStr = SimpleDateFormat("dd-MMM-yyyy", Locale.ENGLISH).format(Date()).toEnglishDigits()
-                        val totalSales = transactions.filter { it.type == "SELL" }.sumOf { it.amount }
-                        val buyCost = transactions.filter { it.type == "BUY" }.sumOf { it.amount }
-                        val statement = buildString {
-                            appendLine("📊 $store - ${strings.ledgerTabKhatavahi} & ${strings.ledgerTabRojmel}")
-                            if (prof.shopAddress.isNotBlank()) appendLine("📍 ${prof.shopAddress.toEnglishDigits()}")
-                            if (prof.gstNumber.isNotBlank()) appendLine("GSTIN: ${prof.gstNumber.toEnglishDigits()}")
-                            appendLine("${strings.txDetailDate}: $dateStr")
-                            appendLine("${strings.khatavahiJamaSide}: ₹${totalSales.toInt()}".toEnglishDigits())
-                            appendLine("${strings.khatavahiUdharSide}: ₹${buyCost.toInt()}".toEnglishDigits())
-                            appendLine("${strings.rojmelNetBalance}: ₹${(totalSales - buyCost).toInt()}".toEnglishDigits())
-                            appendLine("--------------------------------")
-                            appendLine(strings.appName)
-                        }
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            putExtra(Intent.EXTRA_TEXT, statement)
-                            type = "text/plain"
-                        }
-                        context.safeStartActivity(intent, fallbackChooserTitle = strings.txDetailShareWa)
-                    },
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFF1F5F9))
-                        .testTag("ledger_share_statement_button")
-                ) {
-                    Icon(imageVector = Icons.Default.Share, contentDescription = strings.txDetailShareWa, tint = Color(0xFF334155), modifier = Modifier.size(16.dp))
-                }
-            }
+            )
         }
 
         Spacer(modifier = Modifier.height(6.dp))

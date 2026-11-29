@@ -736,6 +736,10 @@ fun VyaparPosApp(
                 onDeleteCustomer = { viewModel.deleteCustomer(it) },
                 onToggleSupplierActive = { viewModel.toggleSupplierActive(it) },
                 onDeleteSupplier = { viewModel.deleteSupplier(it) },
+                onOpenPartyLedger = { partyName ->
+                    viewModel.setCustomersSuppliersOpen(false)
+                    viewModel.openKhatavahiForParty(partyName)
+                },
                 onNotifyMessage = { msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() },
                 onDismiss = { viewModel.setCustomersSuppliersOpen(false) }
             )

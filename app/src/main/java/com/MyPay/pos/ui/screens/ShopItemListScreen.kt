@@ -28,7 +28,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddBox
 import androidx.compose.material.icons.filled.CheckCircle
@@ -310,87 +309,6 @@ fun ShopItemListScreen(
 
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // COMPACT TOP "Add Item" CARD (immediately visible above Bulk Import & item list)
-        Card(
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = BrandTealLight.copy(alpha = 0.7f)),
-            border = BorderStroke(1.5.dp, BrandTealPrimary),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .clickable(enabled = canCreateProduct) {
-                    templateItemForNewCreate = null
-                    prefillBarcodeForAdd = ""
-                    isAddCatalogItemOpen = true
-                }
-                .testTag("item_list_bottom_add_item_button")
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(BrandTealPrimary)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = strings.itemListBottomAddOptionTitle,
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = strings.itemListBottomAddOptionTitle,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 13.5.sp,
-                            color = BrandTealDark,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${strings.localizedShopCategory(registeredShopCategory)} • ${strings.itemListBottomAddOptionSub}".toEnglishDigits(),
-                            fontSize = 10.5.sp,
-                            color = TextSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = BrandTealPrimary
-                ) {
-                    Text(
-                        text = strings.invAddItemBtn,
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
-                }
-            }
-        }
-
         val missingCatalogBarcode = scannedNotFoundBarcode
         if (missingCatalogBarcode != null) {
             Spacer(modifier = Modifier.height(8.dp))
@@ -594,7 +512,17 @@ fun ShopItemListScreen(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Category-wise Expand/Collapse Item List + Checkboxes + Scope Info Banner
+        val inInvCount = remember(shopCatalogItems, shopInventoryProducts) {
+            shopCatalogItems.count { catItem ->
+                shopInventoryProducts.any {
+                    (!it.catalogItemId.isNullOrBlank() && it.catalogItemId == catItem.id) ||
+                        it.nameGu.equals(catItem.nameGu, ignoreCase = true) ||
+                        (catItem.nameEn.isNotBlank() && it.nameEn.equals(catItem.nameEn, ignoreCase = true))
+                }
+            }
+        }
+
+        // Category-wise Expand/Collapse Item List with Compact Add Item Card + Item Count Badge at top
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
@@ -603,86 +531,19 @@ fun ShopItemListScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(bottom = 16.dp)
         ) {
-            item(key = "shop_scope_info_banner") {
-                // Shop-Type Strict Scope Banner + Quick-Create Hint
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.2.dp, BrandTealPrimary.copy(alpha = 0.25f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ListAlt,
-                                    contentDescription = null,
-                                    tint = BrandTealPrimary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "${shopCatalogItems.size} ${strings.itemsLabel} • ${strings.itemListShopOnlyBadge}".toEnglishDigits(),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TextPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = Color(0xFFDCFCE7)
-                            ) {
-                                val inInvCount = shopCatalogItems.count { catItem ->
-                                    shopInventoryProducts.any {
-                                        (!it.catalogItemId.isNullOrBlank() && it.catalogItemId == catItem.id) ||
-                                            it.nameGu.equals(catItem.nameGu, ignoreCase = true) ||
-                                            (catItem.nameEn.isNotBlank() && it.nameEn.equals(catItem.nameEn, ignoreCase = true))
-                                    }
-                                }
-                                Text(
-                                    text = "$inInvCount ${strings.itemListAddedInStockBadge}".toEnglishDigits(),
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = AccentGreenDark,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ContentCopy,
-                                contentDescription = null,
-                                tint = Color(0xFF0A4DA2),
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Text(
-                                text = strings.itemListTapToCreateHint,
-                                fontSize = 11.sp,
-                                color = Color(0xFF0A4DA2),
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+            item(key = "compact_add_item_list_card") {
+                CompactAddItemListCard(
+                    title = strings.itemListBottomAddOptionTitle,
+                    shopCategoryLabel = strings.localizedShopCategory(registeredShopCategory),
+                    itemCountSummary = "${shopCatalogItems.size} ${strings.itemsLabel} • $inInvCount ${strings.itemListAddedInStockBadge}".toEnglishDigits(),
+                    actionLabel = strings.invAddItemBtn,
+                    enabled = canCreateProduct,
+                    onClick = {
+                        templateItemForNewCreate = null
+                        prefillBarcodeForAdd = ""
+                        isAddCatalogItemOpen = true
                     }
-                }
+                )
             }
 
             if (filteredCatalogItems.isEmpty()) {
@@ -1001,6 +862,8 @@ fun ShopItemListScreen(
                 initialAlsoAddToInventory = true,
                 initialGstPercent = resolvedGst,
                 initialTaxIncluded = resolvedTaxIncl,
+                hasMerchantTaxData = uiState.merchantProfile.gstNumber.isNotBlank() ||
+                    (uiState.storeTaxConfig.isGstEnabled && uiState.storeTaxConfig.defaultGstPercent > 0.0),
                 initialHsnCode = resolvedHsn,
                 initialSecondaryUnit = resolvedSecUnit,
                 initialConversionRate = resolvedConv,
@@ -1090,6 +953,8 @@ fun ShopItemListScreen(
                 globalShopTypes = uiState.shopCategories,
                 templateItem = activeTemplate,
                 templateTaxMeta = resolvedTemplateTaxMeta,
+                hasMerchantTaxData = uiState.merchantProfile.gstNumber.isNotBlank() ||
+                    (uiState.storeTaxConfig.isGstEnabled && uiState.storeTaxConfig.defaultGstPercent > 0.0),
                 initialBarcode = prefillBarcodeForAdd.ifBlank { activeTemplate?.barcode.orEmpty() },
                 existingItemNames = (shopInventoryProducts.map { it.nameGu } + uiState.customCatalogItems.map { it.nameGu }).distinct(),
                 onAddCustomCategory = { catName ->
@@ -1555,6 +1420,7 @@ private fun AddCatalogItemDialog(
     globalShopTypes: List<ShopCategoryOption> = emptyList(),
     templateItem: ShopCatalogItem? = null,
     templateTaxMeta: ProductTaxMeta? = null,
+    hasMerchantTaxData: Boolean = false,
     initialBarcode: String = "",
     existingItemNames: List<String> = emptyList(),
     onAddCustomCategory: (String) -> Pair<Boolean, String>,
@@ -1637,6 +1503,7 @@ private fun AddCatalogItemDialog(
         initialAlsoAddToInventory = true,
         initialGstPercent = resolvedGst,
         initialTaxIncluded = resolvedTaxIncl,
+        hasMerchantTaxData = hasMerchantTaxData,
         initialHsnCode = resolvedHsn,
         initialSecondaryUnit = resolvedSecondaryUnit,
         initialConversionRate = resolvedConversion,
@@ -1676,4 +1543,107 @@ private fun AddCatalogItemDialog(
             )
         }
     )
+}
+
+@Composable
+private fun CompactAddItemListCard(
+    title: String,
+    shopCategoryLabel: String,
+    itemCountSummary: String,
+    actionLabel: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = BrandTealLight.copy(alpha = 0.72f)),
+        border = BorderStroke(1.5.dp, BrandTealPrimary),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .testTag("item_list_bottom_add_item_button")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(BrandTealPrimary)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = title,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = title,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 13.5.sp,
+                        color = BrandTealDark,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = shopCategoryLabel,
+                        fontSize = 11.5.sp,
+                        color = TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0xFFDCFCE7),
+                        modifier = Modifier.testTag("item_list_add_card_count_badge")
+                    ) {
+                        Text(
+                            text = itemCountSummary,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AccentGreenDark,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = BrandTealPrimary
+            ) {
+                Text(
+                    text = actionLabel,
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                )
+            }
+        }
+    }
 }

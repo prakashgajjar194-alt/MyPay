@@ -1,5 +1,6 @@
 package com.MyPay.pos.ui.screens
 
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -74,6 +75,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -84,6 +86,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.MyPay.pos.data.model.BatchProductAuditLogEntity
 import com.MyPay.pos.data.model.BillItemsCodec
+import com.MyPay.pos.data.model.BillingUnitCatalog
 import com.MyPay.pos.data.model.CategoryDiscountCatalog
 import com.MyPay.pos.data.model.GlobalShopItemCategory
 import com.MyPay.pos.data.model.GstTaxCatalog
@@ -104,7 +107,11 @@ import com.MyPay.pos.ui.components.ResponsiveDialogProperties
 import com.MyPay.pos.ui.components.RichAddItemDialog
 import com.MyPay.pos.ui.components.RichAddItemResult
 import com.MyPay.pos.ui.components.SafeModalCardDialog
+import com.MyPay.pos.ui.components.SyncBackupShareHeaderActions
+import com.MyPay.pos.ui.components.TopHeaderCircularActionButton
+import com.MyPay.pos.ui.components.buildInventoryStockSummaryStatement
 import com.MyPay.pos.ui.components.rememberItemPhotoPickerController
+import com.MyPay.pos.util.safeStartActivity
 import com.MyPay.pos.ui.localization.EnglishFormatters
 import com.MyPay.pos.ui.localization.LocalAppStrings
 import com.MyPay.pos.ui.localization.toEnglishDigits
@@ -138,8 +145,10 @@ import com.MyPay.pos.ui.viewmodel.PosViewModel
 fun InventoryScreen(
     viewModel: PosViewModel,
     uiState: PosUiState,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hardwareScannerConnectedOverride: Boolean? = null
 ) {
+    val context = LocalContext.current
     val strings = LocalAppStrings.current
     val products by viewModel.allProducts.collectAsState()
     val batchAuditLogs by viewModel.batchProductAuditLogs.collectAsState()
@@ -152,7 +161,7 @@ fun InventoryScreen(
     var showScannerTestDialog by remember { mutableStateOf(false) }
     var showBatchAuditLogDialog by remember { mutableStateOf(false) }
     var scannedNotFoundBarcode by remember { mutableStateOf<String?>(null) }
-    val isHardwareScannerConnected = rememberHardwareScannerConnected()
+    val isHardwareScannerConnected = rememberHardwareScannerConnected(overrideValue = hardwareScannerConnectedOverride)
     val canEditProduct = uiState.hasPermission(RbacPolicy.PERM_PRODUCTS_UPDATE)
     val canDeleteProduct = uiState.hasPermission(RbacPolicy.PERM_PRODUCTS_DELETE)
     val canCreateProduct = uiState.hasPermission(RbacPolicy.PERM_PRODUCTS_CREATE)
@@ -258,7 +267,7 @@ fun InventoryScreen(
                     }
                 }
             )
-            .padding(16.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
             .testTag("inventory_screen_root")
     ) {
         // Header & Actions
@@ -289,69 +298,42 @@ fun InventoryScreen(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (isHardwareScannerConnected) {
-                    HardwareScannerReadyBadge(
-                        onClick = { showScannerTestDialog = true }
+            SyncBackupShareHeaderActions(
+                syncTestTag = "supabase_sync_button",
+                backupTestTag = "inventory_drive_backup_button",
+                shareTestTag = "inventory_share_stock_button",
+                onSyncClick = { viewModel.syncSupabaseNow() },
+                onBackupClick = { viewModel.setDriveBackupModalOpen(true) },
+                onShareClick = {
+                    val summaryStatement = buildInventoryStockSummaryStatement(
+                        merchantProfile = uiState.merchantProfile,
+                        shopProducts = shopProducts,
+                        strings = strings
                     )
-                }
-
-                // Supabase Cloud Sync trigger
-                IconButton(
-                    onClick = { viewModel.syncSupabaseNow() },
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(BrandTealPrimary.copy(alpha = 0.12f))
-                        .testTag("supabase_sync_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.CloudSync,
-                        contentDescription = strings.dashSyncNow,
-                        tint = BrandTealPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                // Merchant-private Local Batch Creation Audit Log Viewer
-                if (uiState.isAuthenticated && uiState.activeMembership != null) {
-                    IconButton(
-                        onClick = { showBatchAuditLogDialog = true },
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF1D4ED8).copy(alpha = 0.12f))
-                            .testTag("inventory_batch_audit_log_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.History,
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        putExtra(Intent.EXTRA_TEXT, summaryStatement)
+                        type = "text/plain"
+                    }
+                    context.safeStartActivity(intent, fallbackChooserTitle = strings.txDetailShareWa)
+                },
+                leadingContent = {
+                    if (isHardwareScannerConnected) {
+                        HardwareScannerReadyBadge(
+                            onClick = { showScannerTestDialog = true }
+                        )
+                    }
+                    if (uiState.isAuthenticated && uiState.activeMembership != null) {
+                        TopHeaderCircularActionButton(
+                            icon = Icons.Default.History,
                             contentDescription = "Batch Creation Audit Log",
-                            tint = Color(0xFF1D4ED8),
-                            modifier = Modifier.size(20.dp)
+                            containerColor = Color(0xFF1D4ED8).copy(alpha = 0.12f),
+                            iconTint = Color(0xFF1D4ED8),
+                            testTag = "inventory_batch_audit_log_button",
+                            onClick = { showBatchAuditLogDialog = true }
                         )
                     }
                 }
-
-                // Google Drive Backup trigger
-                IconButton(
-                    onClick = { viewModel.setDriveBackupModalOpen(true) },
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(BrandTealPrimary.copy(alpha = 0.12f))
-                        .testTag("inventory_drive_backup_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.CloudUpload,
-                        contentDescription = strings.dashDriveBackup,
-                        tint = BrandTealPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
+            )
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -463,8 +445,8 @@ fun InventoryScreen(
                             )
                             Text(
                                 text = strings.msgLowStockSummary,
-                                fontSize = 11.sp,
-                                color = AlertRedDark.copy(alpha = 0.85f),
+                                fontSize = 12.sp,
+                                color = AlertRedDark.copy(alpha = 0.88f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -480,16 +462,17 @@ fun InventoryScreen(
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         modifier = Modifier
-                            .heightIn(min = 38.dp)
+                            .heightIn(min = 44.dp)
                             .testTag("filter_low_stock_button")
                     ) {
                         Text(
                             text = "${strings.invLowStock} ($lowStockCount)".toEnglishDigits(),
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
                             textAlign = TextAlign.Center,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -569,7 +552,7 @@ fun InventoryScreen(
             ) {
                 Text(
                     text = "${strings.all} (${shopProducts.size})".toEnglishDigits(),
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = if (allSelected) FontWeight.Bold else FontWeight.Medium,
                     color = if (allSelected) Color.White else TextPrimary,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
@@ -601,7 +584,7 @@ fun InventoryScreen(
                     Spacer(modifier = Modifier.width(3.dp))
                     Text(
                         text = strings.invAddCategoryBtn,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = BrandTealDark,
                         maxLines = 1
@@ -632,7 +615,7 @@ fun InventoryScreen(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = strings.manageCategoryDiscounts,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = AccentGreenDark,
                         maxLines = 1
@@ -657,7 +640,7 @@ fun InventoryScreen(
                 ) {
                     Text(
                         text = strings.localizedShopCategory(cat),
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         color = if (selected) Color.White else TextPrimary,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
@@ -688,16 +671,18 @@ fun InventoryScreen(
                             Icon(imageVector = Icons.Default.Close, contentDescription = strings.close, tint = TextSecondary, modifier = Modifier.size(18.dp))
                         }
                     }
-                    IconButton(
-                        onClick = { showScannerTestDialog = true },
-                        modifier = Modifier.testTag("inventory_scanner_test_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.QrCodeScanner,
-                            contentDescription = "Test Hardware Scanner",
-                            tint = if (isHardwareScannerConnected) AccentGreenDark else BrandTealPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
+                    if (!isHardwareScannerConnected) {
+                        IconButton(
+                            onClick = { showScannerTestDialog = true },
+                            modifier = Modifier.testTag("inventory_scanner_test_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.QrCodeScanner,
+                                contentDescription = "Test Hardware Scanner",
+                                tint = BrandTealPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             },
@@ -779,60 +764,11 @@ fun InventoryScreen(
         ) {
             if (filteredProducts.isEmpty()) {
                 item(key = "inventory_empty_item_list_prompt") {
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        border = BorderStroke(1.5.dp, CardBorderHighlightTeal),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp)
-                            .testTag("inventory_empty_open_item_list_card")
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(20.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ListAlt,
-                                contentDescription = null,
-                                tint = BrandTealPrimary,
-                                modifier = Modifier.size(36.dp)
-                            )
-                            Text(
-                                text = strings.itemListTitle,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
-                                color = BrandTealDark,
-                                textAlign = TextAlign.Center
-                            )
-                            Text(
-                                text = strings.itemListSub,
-                                fontSize = 12.sp,
-                                color = TextSecondary,
-                                textAlign = TextAlign.Center
-                            )
-                            Button(
-                                onClick = { viewModel.openItemListScreen() },
-                                colors = appFilledButtonColors(containerColor = BrandTealPrimary),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
-                                    .testTag("inventory_empty_open_item_list_btn")
-                            ) {
-                                Icon(imageVector = Icons.Default.ListAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = strings.invOpenItemListBtn,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
-                                )
-                            }
-                        }
-                    }
+                    InventoryEmptyStateNotice(
+                        langCode = strings.code,
+                        addItemLabel = strings.invAddItemBtn,
+                        canCreateMultiPack = canCreateProduct
+                    )
                 }
             }
             items(filteredProducts, key = { it.id }) { item ->
@@ -894,9 +830,11 @@ fun InventoryScreen(
                                     ) {
                                         Text(
                                             text = strings.localizedShopCategory(item.category),
-                                            fontSize = 10.sp,
+                                            fontSize = 11.5.sp,
                                             color = Color(0xFF475569),
                                             fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                         )
                                     }
@@ -907,9 +845,11 @@ fun InventoryScreen(
                                         ) {
                                             Text(
                                                 text = "🏷️ ${BillItemsCodec.formatNumber(catDiscountRule.discountPercent)}% Off".toEnglishDigits(),
-                                                fontSize = 10.sp,
+                                                fontSize = 11.5.sp,
                                                 color = AccentGreenDark,
                                                 fontWeight = FontWeight.ExtraBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                             )
                                         }
@@ -924,9 +864,11 @@ fun InventoryScreen(
                                         ) {
                                             Text(
                                                 text = "GST ${GstTaxCatalog.formatRate(resolvedGst)}".toEnglishDigits(),
-                                                fontSize = 10.sp,
+                                                fontSize = 11.5.sp,
                                                 color = Color(0xFF0369A1),
                                                 fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                             )
                                         }
@@ -938,9 +880,11 @@ fun InventoryScreen(
                                         ) {
                                             Text(
                                                 text = "HSN $resolvedHsn".toEnglishDigits(),
-                                                fontSize = 10.sp,
+                                                fontSize = 11.5.sp,
                                                 color = Color(0xFFB45309),
                                                 fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                             )
                                         }
@@ -955,7 +899,7 @@ fun InventoryScreen(
                                             if (item.openingStock > 0.0) add("Open: ${item.openingStock.toInt()}")
                                             add("Min: ${item.minStockAlert.toInt()}")
                                         }.joinToString(" • ").toEnglishDigits(),
-                                        fontSize = 10.sp,
+                                        fontSize = 11.5.sp,
                                         color = TextSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -1011,13 +955,13 @@ fun InventoryScreen(
                             ) {
                                 Text(
                                     text = "${strings.invSellLabel}: ",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = TextSecondary,
                                     maxLines = 1
                                 )
                                 Text(
                                     text = EnglishFormatters.intAmount(item.sellPrice),
-                                    fontSize = 13.sp,
+                                    fontSize = 13.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = BrandTealDark,
                                     maxLines = 1
@@ -1025,7 +969,7 @@ fun InventoryScreen(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = "${strings.invCostLabel}: ${EnglishFormatters.intAmount(item.costPrice)}",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = TextSecondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -1092,9 +1036,11 @@ fun InventoryScreen(
                                         Spacer(modifier = Modifier.width(2.dp))
                                         Text(
                                             text = strings.invQuickRestock,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = BrandTealDark
+                                            color = BrandTealDark,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }
@@ -1171,7 +1117,7 @@ fun InventoryScreen(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = "⚠️ ${strings.invLowBadge}: ${item.stock.toInt()} ${strings.localizedUnit(item.unit)} (${strings.invAlertTrigger}: ${item.minStockAlert.toInt()})".toEnglishDigits(),
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = AlertRedDark
                                 )
@@ -1227,6 +1173,8 @@ fun InventoryScreen(
                 globalShopTypes = uiState.shopCategories,
                 initialBarcode = uiState.pendingAddItemBarcode,
                 initialMultiPackEnabled = uiState.pendingAddItemMultiPack,
+                hasMerchantTaxData = uiState.merchantProfile.gstNumber.isNotBlank() ||
+                    (uiState.storeTaxConfig.isGstEnabled && uiState.storeTaxConfig.defaultGstPercent > 0.0),
                 existingItemNames = products.map { it.nameGu },
                 onAddCustomCategory = { newCatName ->
                     viewModel.addCustomInventoryCategory(newCatName, selectAsFilter = false)
@@ -1499,6 +1447,7 @@ private fun ConfirmDeleteInventoryItemDialog(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EditInventoryItemDialog(
     product: ProductItem,
@@ -1515,7 +1464,22 @@ private fun EditInventoryItemDialog(
     var costPriceText by remember(product.id) { mutableStateOf(BillItemsCodec.formatNumber(product.costPrice)) }
     var stockText by remember(product.id) { mutableStateOf(BillItemsCodec.formatQuantity(product.stock)) }
     var minAlertText by remember(product.id) { mutableStateOf(BillItemsCodec.formatQuantity(product.minStockAlert)) }
-    var unitText by remember(product.id) { mutableStateOf(product.unit) }
+    val globalUnitOptions = remember(product.unit) {
+        val trimmedCurrent = product.unit.trim()
+        val standard = BillingUnitCatalog.standardBillingUnits
+        if (trimmedCurrent.isNotBlank() && standard.none { it.equals(trimmedCurrent, ignoreCase = true) }) {
+            listOf(trimmedCurrent) + standard
+        } else {
+            standard
+        }
+    }
+    var unitText by remember(product.id) {
+        val trimmed = product.unit.trim()
+        val matched = globalUnitOptions.firstOrNull { it.equals(trimmed, ignoreCase = true) }
+            ?: trimmed.ifBlank { globalUnitOptions.first() }
+        mutableStateOf(matched)
+    }
+    var unitDropdownExpanded by remember(product.id) { mutableStateOf(false) }
 
     SafeModalCardDialog(
         onDismissRequest = onDismiss,
@@ -1623,14 +1587,57 @@ private fun EditInventoryItemDialog(
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    OutlinedTextField(
-                        value = unitText,
-                        onValueChange = { unitText = it },
-                        label = { Text(strings.posUnit, fontSize = 12.sp) },
-                        singleLine = true,
-                        colors = textFieldColors,
+                    ExposedDropdownMenuBox(
+                        expanded = unitDropdownExpanded,
+                        onExpandedChange = { unitDropdownExpanded = !unitDropdownExpanded },
                         modifier = Modifier.fillMaxWidth()
-                    )
+                    ) {
+                        OutlinedTextField(
+                            value = strings.localizedUnit(unitText),
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text(strings.posUnit, fontSize = 12.sp) },
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = unitDropdownExpanded)
+                            },
+                            singleLine = true,
+                            colors = textFieldColors,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                                .testTag("edit_inventory_unit_dropdown")
+                        )
+                        ExposedDropdownMenu(
+                            expanded = unitDropdownExpanded,
+                            onDismissRequest = { unitDropdownExpanded = false }
+                        ) {
+                            globalUnitOptions.forEachIndexed { idx, unitOption ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = strings.localizedUnit(unitOption),
+                                            fontSize = 13.sp,
+                                            fontWeight = if (unitOption.equals(unitText, ignoreCase = true)) {
+                                                FontWeight.Bold
+                                            } else {
+                                                FontWeight.Normal
+                                            },
+                                            color = if (unitOption.equals(unitText, ignoreCase = true)) {
+                                                BrandTealDark
+                                            } else {
+                                                TextPrimary
+                                            }
+                                        )
+                                    },
+                                    onClick = {
+                                        unitText = unitOption
+                                        unitDropdownExpanded = false
+                                    },
+                                    modifier = Modifier.testTag("edit_inventory_unit_option_$idx")
+                                )
+                            }
+                        }
+                    }
                 }
 
                 HorizontalDivider(color = Color(0xFFE2E8F0))
@@ -1675,6 +1682,7 @@ private fun EditInventoryItemDialog(
                             modifier = Modifier
                                 .weight(1.3f)
                                 .heightIn(min = 48.dp)
+                                .testTag("edit_inventory_save_button")
                         ) {
                             Text(text = strings.save, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = Color.White)
                         }
@@ -1765,7 +1773,7 @@ private fun AddCustomCategoryDialog(
                             )
                             Text(
                                 text = strings.invAddCategoryHint,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = TextSecondary
                             )
                         }
@@ -1794,7 +1802,7 @@ private fun AddCustomCategoryDialog(
                     Text(
                         text = "❌ $errorMsg",
                         color = AlertRedDark,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -1843,6 +1851,7 @@ fun AddProductDialog(
     globalShopTypes: List<ShopCategoryOption> = emptyList(),
     initialBarcode: String = "",
     initialMultiPackEnabled: Boolean = false,
+    hasMerchantTaxData: Boolean = false,
     existingItemNames: List<String> = emptyList(),
     onAddProductWithTaxMeta: ((ProductItem, ProductTaxMeta) -> Unit)? = null,
     onSaveMultiple: ((List<RichAddItemResult>) -> Pair<Boolean, String>)? = null
@@ -1875,6 +1884,7 @@ fun AddProductDialog(
         initialUnit = "કિલો (kg)",
         initialBarcode = initialBarcode,
         initialMultiPackEnabled = initialMultiPackEnabled,
+        hasMerchantTaxData = hasMerchantTaxData,
         existingItemNames = existingItemNames,
         showAlsoAddToInventoryToggle = false,
         dialogTestTag = "add_product_dialog",
@@ -1958,7 +1968,7 @@ private fun BatchProductAuditLogDialog(
                     )
                     Text(
                         text = "Local SQLite • Merchant Private",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF1D4ED8)
                     )
@@ -2046,7 +2056,7 @@ private fun BatchProductAuditLogDialog(
                                     ) {
                                         Text(
                                             text = screenLabel,
-                                            fontSize = 11.sp,
+                                            fontSize = 11.5.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = BrandTealDark,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -2056,7 +2066,7 @@ private fun BatchProductAuditLogDialog(
                                 if (log.itemSummary.isNotBlank()) {
                                     Text(
                                         text = log.itemSummary,
-                                        fontSize = 12.sp,
+                                        fontSize = 12.5.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = TextPrimary,
                                         maxLines = 2,
@@ -2065,7 +2075,7 @@ private fun BatchProductAuditLogDialog(
                                 }
                                 Text(
                                     text = formattedTs,
-                                    fontSize = 11.sp,
+                                    fontSize = 11.5.sp,
                                     color = TextSecondary
                                 )
                             }
@@ -2075,5 +2085,52 @@ private fun BatchProductAuditLogDialog(
             }
             }
         }
+    }
+}
+
+@Composable
+private fun InventoryEmptyStateNotice(
+    langCode: String,
+    addItemLabel: String,
+    canCreateMultiPack: Boolean
+) {
+    val guidanceText = when (langCode) {
+        "gu" -> if (canCreateMultiPack) {
+            "હજુ કોઈ સ્ટોક આઇટમ નથી. ઉપર '$addItemLabel' અથવા '+ Multi-Brand / Pack' પર ટેપ કરીને આઇટમ ઉમેરો."
+        } else {
+            "હજુ કોઈ સ્ટોક આઇટમ નથી. ઉપર '$addItemLabel' પર ટેપ કરીને આઇટમ ઉમેરો."
+        }
+        "hi" -> if (canCreateMultiPack) {
+            "अभी कोई स्टॉक आइटम नहीं है। ऊपर '$addItemLabel' या '+ Multi-Brand / Pack' पर टैप करके आइटम जोड़ें।"
+        } else {
+            "अभी कोई स्टॉक आइटम नहीं है। ऊपर '$addItemLabel' पर टैप करके आइटम जोड़ें।"
+        }
+        else -> if (canCreateMultiPack) {
+            "No items in inventory yet. Tap $addItemLabel or + Multi-Brand above to add your first item."
+        } else {
+            "No items in inventory yet. Tap $addItemLabel above to add your first item."
+        }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 32.dp)
+            .testTag("inventory_empty_state_notice"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.ListAlt,
+            contentDescription = null,
+            tint = TextSecondary.copy(alpha = 0.55f),
+            modifier = Modifier.size(32.dp)
+        )
+        Text(
+            text = guidanceText,
+            fontSize = 13.sp,
+            lineHeight = 19.sp,
+            color = TextSecondary,
+            textAlign = TextAlign.Center
+        )
     }
 }

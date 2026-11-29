@@ -145,8 +145,8 @@ fun PrivacyPolicySummaryDialog(
                             )
                             Text(
                                 text = strings.privacySummarySubtitle,
-                                fontSize = 11.sp,
-                                color = Color.White.copy(alpha = 0.85f),
+                                fontSize = 12.sp,
+                                color = Color.White.copy(alpha = 0.9f),
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -243,7 +243,7 @@ fun PrivacyPolicySummaryDialog(
                                 )
                                 Text(
                                     text = LegalLinksConfig.ACCOUNT_DELETION_WEB_URL,
-                                    fontSize = 10.sp,
+                                    fontSize = 11.5.sp,
                                     color = TextSecondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -313,9 +313,10 @@ fun PrivacyPolicySummaryDialog(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = strings.privacyPolicyOpenBrowserBtn,
-                            fontSize = 12.sp,
+                            fontSize = 12.5.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -472,8 +473,8 @@ fun DeleteAccountConfirmationDialog(
                             if (accountEmail.isNotBlank()) {
                                 Text(
                                     text = accountEmail,
-                                    fontSize = 11.sp,
-                                    color = Color.White.copy(alpha = 0.88f),
+                                    fontSize = 12.sp,
+                                    color = Color.White.copy(alpha = 0.9f),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )

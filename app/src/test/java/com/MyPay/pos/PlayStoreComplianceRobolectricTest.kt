@@ -533,10 +533,11 @@ class PlayStoreComplianceRobolectricTest {
 
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("settings_privacy_legal_section").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("settings_privacy_policy_browser_button").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("settings_privacy_policy_summary_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("settings_privacy_policy_browser_button").assertDoesNotExist()
+        composeRule.onNodeWithTag("settings_privacy_policy_summary_button").performScrollTo().assertIsDisplayed().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("privacy_policy_summary_dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("privacy_summary_open_browser_button").assertIsDisplayed()
         composeRule.onNodeWithTag("privacy_summary_close_button").performClick()
         composeRule.waitForIdle()
 

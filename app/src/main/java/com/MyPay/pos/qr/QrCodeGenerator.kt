@@ -53,8 +53,13 @@ object QrCodeGenerator {
         amount: Double,
         transactionNote: String = "POS"
     ): String {
-        val cleanName = shopName.replace(" ", "%20")
-        val formattedAmount = String.format(java.util.Locale.US, "%.2f", amount)
-        return "upi://pay?pa=$merchantVpa&pn=$cleanName&am=$formattedAmount&cu=INR&tn=$transactionNote"
+        val cleanName = shopName.trim().replace(" ", "%20")
+        val cleanNote = transactionNote.trim().ifBlank { "POS" }.take(40).replace(" ", "%20")
+        return if (amount > 0.0) {
+            val formattedAmount = String.format(java.util.Locale.US, "%.2f", amount)
+            "upi://pay?pa=$merchantVpa&pn=$cleanName&am=$formattedAmount&cu=INR&tn=$cleanNote"
+        } else {
+            "upi://pay?pa=$merchantVpa&pn=$cleanName&cu=INR&tn=$cleanNote"
+        }
     }
 }

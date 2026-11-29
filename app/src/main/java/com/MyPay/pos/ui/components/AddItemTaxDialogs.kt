@@ -339,6 +339,7 @@ fun RichAddItemDialog(
     initialAlsoAddToInventory: Boolean = true,
     initialGstPercent: Double = 0.0,
     initialTaxIncluded: Boolean = true,
+    hasMerchantTaxData: Boolean = false,
     initialHsnCode: String = "",
     initialSecondaryUnit: String = "",
     initialConversionRate: Double = 1.0,
@@ -1378,33 +1379,36 @@ fun RichAddItemDialog(
                                 )
                             }
 
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = Color(0xFFF3F4F6),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                            val shouldShowTaxIncludedToggle = hasMerchantTaxData || gstPercent > 0.0
+                            if (shouldShowTaxIncludedToggle) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = Color(0xFFF3F4F6),
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text(
-                                        text = strings.addItemTaxIncluded,
-                                        fontSize = 14.sp,
-                                        color = TextPrimary,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Switch(
-                                        checked = taxIncluded,
-                                        onCheckedChange = { taxIncluded = it },
-                                        colors = SwitchDefaults.colors(
-                                            checkedThumbColor = Color.White,
-                                            checkedTrackColor = Color(0xFF10B981)
-                                        ),
-                                        modifier = Modifier.testTag("add_item_tax_included_switch")
-                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = strings.addItemTaxIncluded,
+                                            fontSize = 14.sp,
+                                            color = TextPrimary,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                        Switch(
+                                            checked = taxIncluded,
+                                            onCheckedChange = { taxIncluded = it },
+                                            colors = SwitchDefaults.colors(
+                                                checkedThumbColor = Color.White,
+                                                checkedTrackColor = Color(0xFF10B981)
+                                            ),
+                                            modifier = Modifier.testTag("add_item_tax_included_switch")
+                                        )
+                                    }
                                 }
                             }
                         }

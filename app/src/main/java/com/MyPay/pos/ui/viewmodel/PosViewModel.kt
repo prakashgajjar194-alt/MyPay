@@ -194,6 +194,7 @@ data class PosUiState(
     val isMfaVerifyLoading: Boolean = false,
     val isStaffManagementOpen: Boolean = false,
     val isCustomersSuppliersOpen: Boolean = false,
+    val pendingKhatavahiParty: String? = null,
     val staffMembers: List<MerchantStaffMember> = emptyList(),
     val auditLogs: List<AuditLogEntry> = emptyList(),
     // Quick Unlock (MPIN & Biometric Fingerprint)
@@ -3927,6 +3928,151 @@ class PosViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Creates a real persisted Custom Bill directly from the Dashboard Customer QR screen.
+     * Supports UPI, Cash, and Udhar payment modes with custom amount/line-items, optional discount,
+     * customer name/phone, cloud sync, Soundbox voice confirmation, and receipt callback.
+     */
+    fun createCustomQrBill(
+        amount: Double,
+        customerName: String = "",
+        customerPhone: String = "",
+        billDescription: String = "",
+        discountAmount: Double = 0.0,
+        paymentMode: String = "UPI",
+        onBillCreated: ((TransactionRecord) -> Unit)? = null,
+        onError: ((String) -> Unit)? = null
+    ): Pair<Boolean, String> {
+        if (!requirePermission(RbacPolicy.PERM_TRANSACTIONS_CREATE)) {
+            return false to currentStrings().msgPermissionDenied
+        }
+        if (_uiState.value.isLoggingOut) {
+            return false to currentStrings().pendingConversionFailed
+        }
+        val st = currentStrings()
+        if (amount <= 0.0) {
+            return false to st.msgUdharAmountInvalid
+        }
+        val cleanDiscount = discountAmount.coerceAtLeast(0.0)
+        if (cleanDiscount >= amount) {
+            val err = when (st.code) {
+                "gu" -> "ડિસ્કાઉન્ટ બિલની રકમ કરતાં ઓછું હોવું જોઈએ."
+                "hi" -> "डिस्काउंट बिल की राशि से कम होना चाहिए।"
+                else -> "Discount must be less than the bill amount."
+            }
+            return false to err
+        }
+
+        val normalizedMode = when {
+            paymentMode.equals("Cash", ignoreCase = true) -> "Cash"
+            paymentMode.equals("Udhar", ignoreCase = true) || paymentMode == "ઉધાર" -> "ઉધાર"
+            else -> "UPI"
+        }
+        val cleanCustomer = customerName.trim()
+        if (normalizedMode == "ઉધાર" && cleanCustomer.isBlank()) {
+            return false to st.msgUdharNameRequired
+        }
+
+        val resolvedCustomer = cleanCustomer.ifBlank { st.posWalkInCustomer }
+        val resolvedPhone = customerPhone.trim().toEnglishDigits()
+        val customBillPrefix = when (st.code) {
+            "gu" -> "કસ્ટમ બિલ"
+            "hi" -> "कस्टम बिल"
+            else -> "Custom Bill"
+        }
+        val cleanDesc = billDescription.trim()
+        val resolvedNotes = if (cleanDesc.isNotBlank()) {
+            "$customBillPrefix: $cleanDesc"
+        } else {
+            customBillPrefix
+        }
+        val scope = effectiveDraftScopeKey()
+        val freshDraftUuid = UUID.randomUUID().toString()
+        val profile = _uiState.value.merchantProfile
+        val taxCfg = _uiState.value.storeTaxConfig
+        val billTaxBreakdown = TaxCalculator.calculateCartTax(
+            cartItems = emptyList(),
+            manualAmount = amount,
+            discountAmount = cleanDiscount,
+            productTaxMap = _uiState.value.productTaxMap,
+            storeTaxConfig = taxCfg,
+            localizedName = { it.localizedName(st.code) }
+        )
+
+        viewModelScope.launch {
+            draftConversionMutex.withLock {
+                val (completion, converted) = if (normalizedMode == "ઉધાર") {
+                    repository.convertDraftToUdharTransactionDetailed(
+                        draftId = null,
+                        draftUuid = freshDraftUuid,
+                        customerName = resolvedCustomer,
+                        amount = amount,
+                        notes = resolvedNotes,
+                        cartItems = emptyList(),
+                        discountAmount = cleanDiscount,
+                        scopeKeyOverride = scope.takeIf { it.isNotBlank() },
+                        customerPhone = resolvedPhone,
+                        partyId = null,
+                        extraTaxAmount = billTaxBreakdown.extraTaxToAddToBill
+                    )
+                } else {
+                    repository.convertDraftToSaleTransactionDetailed(
+                        draftId = null,
+                        draftUuid = freshDraftUuid,
+                        customerName = resolvedCustomer,
+                        amount = amount,
+                        paymentMode = normalizedMode,
+                        cartItems = emptyList(),
+                        notes = resolvedNotes,
+                        discountAmount = cleanDiscount,
+                        scopeKeyOverride = scope.takeIf { it.isNotBlank() },
+                        customerPhone = resolvedPhone,
+                        partyId = null,
+                        extraTaxAmount = billTaxBreakdown.extraTaxToAddToBill
+                    )
+                }
+
+                val tx = completion?.transaction
+                if (!converted || tx == null) {
+                    val failMsg = conversionFailureMessage(currentStrings())
+                    _uiState.value = _uiState.value.copy(
+                        lastSuccessMessage = "⚠️ $failMsg"
+                    )
+                    onError?.invoke(failMsg)
+                    return@withLock
+                }
+
+                recordSaleTaxForTransaction(tx = tx, breakdown = billTaxBreakdown)
+
+                val mId = cloudMerchantId()
+                supabaseSyncManager.pushTransactionToCloud(mId, tx)
+                completion.updatedCustomer?.let { supabaseSyncManager.pushCustomerToCloud(mId, it) }
+
+                if (normalizedMode != "ઉધાર") {
+                    soundboxEngine.announcePayment(
+                        shopName = profile.storeName,
+                        amount = tx.amount,
+                        language = profile.soundboxLanguage,
+                        soundboxEnabled = profile.soundboxEnabled
+                    )
+                }
+
+                val modeLabel = st.localizedPaymentMode(normalizedMode)
+                _uiState.value = _uiState.value.copy(
+                    quickCollectAmount = 0.0,
+                    quickCollectInputText = "",
+                    lastSuccessMessage = if (normalizedMode == "ઉધાર") {
+                        "📒 $resolvedCustomer • ₹${tx.amount.toInt()} • ${st.msgUdharSaved}".toEnglishDigits()
+                    } else {
+                        "🧾 $customBillPrefix • ₹${tx.amount.toInt()} $modeLabel ($resolvedCustomer)".toEnglishDigits()
+                    }
+                )
+                onBillCreated?.invoke(tx)
+            }
+        }
+        return true to customBillPrefix
+    }
+
     fun setUdharEntryDialogOpen(open: Boolean) {
         _uiState.value = _uiState.value.copy(isUdharEntryDialogOpen = open)
     }
@@ -6756,6 +6902,21 @@ class PosViewModel(application: Application) : AndroidViewModel(application) {
     // ==================== CUSTOMERS & SUPPLIERS (TABLES 7 & 8) ====================
     fun setCustomersSuppliersOpen(open: Boolean) {
         _uiState.value = _uiState.value.copy(isCustomersSuppliersOpen = open)
+    }
+
+    fun openKhatavahiForParty(partyName: String) {
+        val cleanName = partyName.trim()
+        _uiState.value = _uiState.value.copy(
+            isCustomersSuppliersOpen = false,
+            pendingKhatavahiParty = cleanName.takeIf { it.isNotBlank() }
+        )
+        navigateTo(AppScreen.LEDGER)
+    }
+
+    fun consumePendingKhatavahiParty() {
+        if (_uiState.value.pendingKhatavahiParty != null) {
+            _uiState.value = _uiState.value.copy(pendingKhatavahiParty = null)
+        }
     }
 
     fun saveDirectoryContact(

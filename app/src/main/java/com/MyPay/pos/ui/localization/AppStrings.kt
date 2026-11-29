@@ -652,7 +652,7 @@ class AppStrings(
     var settingsPrivacyLegalSection: String = "Privacy, Legal & Account"; internal set
     var settingsPrivacyLegalSub: String = "Privacy Policy, data disclosures & permanent account deletion"; internal set
     var privacyPolicyTitle: String = "Privacy Policy"; internal set
-    var privacyPolicyOpenBrowserBtn: String = "Open Full Policy in Browser"; internal set
+    var privacyPolicyOpenBrowserBtn: String = "Open Full Privacy Policy in Browser"; internal set
     var privacyPolicyViewInAppBtn: String = "View Privacy Summary In-App"; internal set
     var privacySummarySubtitle: String = "How MyPay handles permissions, business data, security & deletion"; internal set
     var privacyAuthConsentPrefix: String = "By continuing, you agree to our "; internal set

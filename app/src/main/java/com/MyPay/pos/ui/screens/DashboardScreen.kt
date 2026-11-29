@@ -248,8 +248,8 @@ fun DashboardScreen(
                         Text(
                             text = "+ ${strings.dashNewBillTitle}",
                             fontWeight = FontWeight.Black,
-                            fontSize = 12.5.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 13.5.sp,
+                            lineHeight = 16.sp,
                             color = Color.White,
                             textAlign = TextAlign.Start,
                             maxLines = 2,
@@ -259,8 +259,8 @@ fun DashboardScreen(
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = strings.dashTileSellSub,
-                            fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            fontSize = 11.5.sp,
+                            lineHeight = 14.sp,
                             color = Color.White.copy(alpha = 0.92f),
                             textAlign = TextAlign.Start,
                             maxLines = 2,
@@ -313,8 +313,8 @@ fun DashboardScreen(
                         Text(
                             text = strings.dashPeriodBills,
                             fontWeight = FontWeight.Black,
-                            fontSize = 12.5.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 13.5.sp,
+                            lineHeight = 16.sp,
                             color = Color.White,
                             textAlign = TextAlign.Start,
                             maxLines = 2,
@@ -324,8 +324,8 @@ fun DashboardScreen(
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = strings.dashTileLedger,
-                            fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            fontSize = 11.5.sp,
+                            lineHeight = 14.sp,
                             color = Color.White.copy(alpha = 0.92f),
                             textAlign = TextAlign.Start,
                             maxLines = 2,
@@ -396,8 +396,8 @@ fun DashboardScreen(
                             }
                             Text(
                                 text = "${strings.localizedShopCategory(profile.category)} • ${profile.ownerName}".toEnglishDigits(),
-                                color = Color.White.copy(alpha = 0.88f),
-                                fontSize = 11.sp,
+                                color = Color.White.copy(alpha = 0.9f),
+                                fontSize = 12.5.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -425,8 +425,10 @@ fun DashboardScreen(
                             Text(
                                 text = strings.activeBadge,
                                 color = Color.White,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Black
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Black,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -475,7 +477,7 @@ fun DashboardScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = strings.dashTilePending,
-                                    fontSize = 12.sp,
+                                    fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White,
                                     maxLines = 1,
@@ -483,8 +485,8 @@ fun DashboardScreen(
                                 )
                                 Text(
                                     text = "${uiState.draftsCount} ${strings.pendingTabDrafts} • ${uiState.pendingSyncCount} ${strings.pendingTabSync}".toEnglishDigits(),
-                                    fontSize = 10.5.sp,
-                                    color = Color.White.copy(alpha = 0.9f),
+                                    fontSize = 12.sp,
+                                    color = Color.White.copy(alpha = 0.92f),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -528,9 +530,14 @@ fun DashboardScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
+                        val customQrBillLabel = when (strings.code) {
+                            "gu" -> "${strings.dashQuickQr} • કસ્ટમ બિલ ➔"
+                            "hi" -> "${strings.dashQuickQr} • कस्टम बिल ➔"
+                            else -> "${strings.dashQuickQr} • Custom Bill ➔"
+                        }
                         Text(
-                            text = "${strings.dashQuickQr} ➔",
-                            fontSize = 12.5.sp,
+                            text = customQrBillLabel,
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = BrandTealDark,
                             maxLines = 1,
@@ -614,14 +621,14 @@ fun DashboardScreen(
                             Text(
                                 text = strings.invTitle,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 color = Color(0xFF0F172A),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "${shopProducts.size} ${strings.invTotalItems} • ${strings.invStockValue}: ${EnglishFormatters.intAmount(totalInventoryValue)}".toEnglishDigits(),
-                                fontSize = 11.sp,
+                                fontSize = 12.5.sp,
                                 color = TextSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -648,15 +655,19 @@ fun DashboardScreen(
                     ) {
                         Text(
                             text = "${strings.invStockLabel}: ${(inStockRatio * 100).toInt()}%".toEnglishDigits(),
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = BrandTealDark
+                            color = BrandTealDark,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = if (lowStockCount > 0) "⚠️ $lowStockCount ${strings.invLowStock}".toEnglishDigits() else "✓ ${strings.msgAllStockOk}",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (lowStockCount > 0) AlertRed else AccentGreenDark
+                            color = if (lowStockCount > 0) AlertRed else AccentGreenDark,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
@@ -689,8 +700,8 @@ fun DashboardScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Text(text = strings.invTotalItems, fontSize = 10.sp, color = AccentGreenDark, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(text = "$inStockCount ${strings.itemsLabel}".toEnglishDigits(), fontSize = 13.sp, fontWeight = FontWeight.Black, color = AccentGreenDark, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(text = strings.invTotalItems, fontSize = 11.5.sp, color = AccentGreenDark, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(text = "$inStockCount ${strings.itemsLabel}".toEnglishDigits(), fontSize = 14.5.sp, fontWeight = FontWeight.Black, color = AccentGreenDark, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     Surface(
@@ -704,8 +715,8 @@ fun DashboardScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Text(text = strings.invLowStock, fontSize = 10.sp, color = WarningAmberDark, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(text = "$lowStockCount ${strings.itemsLabel}".toEnglishDigits(), fontSize = 13.sp, fontWeight = FontWeight.Black, color = WarningAmberDark, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(text = strings.invLowStock, fontSize = 11.5.sp, color = WarningAmberDark, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(text = "$lowStockCount ${strings.itemsLabel}".toEnglishDigits(), fontSize = 14.5.sp, fontWeight = FontWeight.Black, color = WarningAmberDark, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     Surface(
@@ -719,8 +730,8 @@ fun DashboardScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Text(text = strings.invOutOfStock, fontSize = 10.sp, color = AlertRedDark, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(text = "$outOfStockCount ${strings.itemsLabel}".toEnglishDigits(), fontSize = 13.sp, fontWeight = FontWeight.Black, color = AlertRedDark, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(text = strings.invOutOfStock, fontSize = 11.5.sp, color = AlertRedDark, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(text = "$outOfStockCount ${strings.itemsLabel}".toEnglishDigits(), fontSize = 14.5.sp, fontWeight = FontWeight.Black, color = AlertRedDark, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -741,7 +752,7 @@ fun DashboardScreen(
                     Text(
                         text = strings.invOpenItemListBtn,
                         color = Color.White,
-                        fontSize = 12.5.sp,
+                        fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -794,14 +805,14 @@ fun DashboardScreen(
                             Text(
                                 text = strings.dashGreeting,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 color = Color(0xFF0F172A),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "${strings.dashSelectedSales} & ${strings.dashNetCashFlow}",
-                                fontSize = 11.sp,
+                                fontSize = 12.5.sp,
                                 color = TextSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -821,9 +832,11 @@ fun DashboardScreen(
                     ) {
                         Text(
                             text = "${strings.navLedger} ➔",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = BrandTealDark
+                            color = BrandTealDark,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -853,8 +866,8 @@ fun DashboardScreen(
                         ) {
                             Text(
                                 text = strings.dashTodaySales,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.5.sp,
+                                lineHeight = 16.sp,
                                 color = TextSecondary,
                                 textAlign = TextAlign.Center,
                                 maxLines = 2,
@@ -885,8 +898,8 @@ fun DashboardScreen(
                         ) {
                             Text(
                                 text = strings.dashNetCashFlow,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.5.sp,
+                                lineHeight = 16.sp,
                                 color = TextSecondary,
                                 textAlign = TextAlign.Center,
                                 maxLines = 2,
@@ -952,8 +965,8 @@ fun DashboardScreen(
                                     )
                                     Text(
                                         text = strings.khatavahiJamaSide,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.5.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = AccentGreenDark,
                                         maxLines = 2,
@@ -987,7 +1000,7 @@ fun DashboardScreen(
                                 ) {
                                     Text(
                                         text = strings.modeUpi,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.5.sp,
                                         color = Color(0xFF166534),
                                         fontWeight = FontWeight.Medium,
                                         maxLines = 1,
@@ -998,11 +1011,12 @@ fun DashboardScreen(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = EnglishFormatters.intAmount(upiSales),
-                                        fontSize = 10.sp,
+                                        fontSize = 11.5.sp,
                                         color = Color(0xFF166534),
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                         textAlign = TextAlign.End
                                     )
                                 }
@@ -1013,7 +1027,7 @@ fun DashboardScreen(
                                 ) {
                                     Text(
                                         text = strings.modeCash,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.5.sp,
                                         color = Color(0xFF166534),
                                         fontWeight = FontWeight.Medium,
                                         maxLines = 1,
@@ -1024,11 +1038,12 @@ fun DashboardScreen(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = EnglishFormatters.intAmount(cashSales),
-                                        fontSize = 10.sp,
+                                        fontSize = 11.5.sp,
                                         color = Color(0xFF166534),
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                         textAlign = TextAlign.End
                                     )
                                 }
@@ -1079,8 +1094,8 @@ fun DashboardScreen(
                                     )
                                     Text(
                                         text = strings.khatavahiUdharSide,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.5.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = AccentBlueDark,
                                         maxLines = 2,
@@ -1114,7 +1129,7 @@ fun DashboardScreen(
                                 ) {
                                     Text(
                                         text = strings.ledgerBuyExpense,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.5.sp,
                                         color = Color(0xFF1E40AF),
                                         fontWeight = FontWeight.Medium,
                                         maxLines = 1,
@@ -1125,11 +1140,12 @@ fun DashboardScreen(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = EnglishFormatters.intAmount(purchaseExpenses),
-                                        fontSize = 10.sp,
+                                        fontSize = 11.5.sp,
                                         color = Color(0xFF1E40AF),
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                         textAlign = TextAlign.End
                                     )
                                 }
@@ -1140,7 +1156,7 @@ fun DashboardScreen(
                                 ) {
                                     Text(
                                         text = strings.ledgerUdharSales,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.5.sp,
                                         color = WarningAmberDark,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
@@ -1151,11 +1167,12 @@ fun DashboardScreen(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = EnglishFormatters.intAmount(udharSalesTotal),
-                                        fontSize = 10.sp,
+                                        fontSize = 11.5.sp,
                                         color = WarningAmberDark,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                         textAlign = TextAlign.End
                                     )
                                 }
@@ -1210,14 +1227,14 @@ fun DashboardScreen(
                             Text(
                                 text = strings.dashReportsTitle,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 color = Color(0xFF0F172A),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = strings.dashReportsSub,
-                                fontSize = 11.sp,
+                                fontSize = 12.5.sp,
                                 color = TextSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1259,7 +1276,7 @@ fun DashboardScreen(
                             ) {
                                 Text(
                                     text = label,
-                                    fontSize = 10.sp,
+                                    fontSize = 11.5.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isSelected) Color.White else TextPrimary,
                                     textAlign = TextAlign.Center,
@@ -1296,8 +1313,8 @@ fun DashboardScreen(
                         ) {
                             Text(
                                 text = strings.dashSelectedSales,
-                                fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                fontSize = 11.5.sp,
+                                lineHeight = 15.sp,
                                 color = TextSecondary,
                                 textAlign = TextAlign.Center,
                                 maxLines = 2,
@@ -1307,7 +1324,7 @@ fun DashboardScreen(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = EnglishFormatters.intAmount(periodSales),
-                                fontSize = 16.sp,
+                                fontSize = 17.sp,
                                 fontWeight = FontWeight.Black,
                                 color = BrandTealDark,
                                 textAlign = TextAlign.Center,
@@ -1328,8 +1345,8 @@ fun DashboardScreen(
                         ) {
                             Text(
                                 text = strings.dashPeriodBills,
-                                fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                fontSize = 11.5.sp,
+                                lineHeight = 15.sp,
                                 color = TextSecondary,
                                 textAlign = TextAlign.Center,
                                 maxLines = 2,
@@ -1339,7 +1356,7 @@ fun DashboardScreen(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "$periodBillsCount".toEnglishDigits(),
-                                fontSize = 16.sp,
+                                fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF0F172A),
                                 textAlign = TextAlign.Center,
@@ -1360,8 +1377,8 @@ fun DashboardScreen(
                         ) {
                             Text(
                                 text = strings.dashAvgBill,
-                                fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                fontSize = 11.5.sp,
+                                lineHeight = 15.sp,
                                 color = TextSecondary,
                                 textAlign = TextAlign.Center,
                                 maxLines = 2,
@@ -1371,7 +1388,7 @@ fun DashboardScreen(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = EnglishFormatters.intAmount(periodAvgBill),
-                                fontSize = 16.sp,
+                                fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = AccentGreenDark,
                                 textAlign = TextAlign.Center,
@@ -1404,7 +1421,7 @@ fun DashboardScreen(
                         Text(
                             text = strings.reportsOpenFullReportsBtn,
                             color = Color.White,
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1428,7 +1445,7 @@ fun DashboardScreen(
                         Text(
                             text = strings.navLedger,
                             color = BrandTealDark,
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1490,7 +1507,8 @@ private fun DashboardQuickAction(
             Text(
                 text = title,
                 color = TextPrimary,
-                fontSize = 10.sp,
+                fontSize = 12.5.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 maxLines = 2,

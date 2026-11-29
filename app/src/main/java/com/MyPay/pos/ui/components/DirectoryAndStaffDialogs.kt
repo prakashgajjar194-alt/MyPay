@@ -7,11 +7,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,6 +40,7 @@ import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -54,6 +53,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -92,6 +92,68 @@ import com.MyPay.pos.ui.theme.appFilledButtonColors
 import com.MyPay.pos.ui.theme.appOutlinedButtonColors
 import com.MyPay.pos.ui.theme.appOutlinedTextFieldColors
 
+private data class PendingDirectoryDelete(
+    val id: Long,
+    val name: String,
+    val isCustomer: Boolean
+)
+
+internal fun sanitizeDirectoryDecimalInput(raw: String): String {
+    val english = raw.toEnglishDigits()
+    val builder = StringBuilder(english.length + 1)
+    var hasDecimalPoint = false
+    for (ch in english) {
+        when {
+            ch.isDigit() -> builder.append(ch)
+            ch == '.' && !hasDecimalPoint -> {
+                if (builder.isEmpty()) {
+                    builder.append('0')
+                }
+                builder.append('.')
+                hasDecimalPoint = true
+            }
+        }
+    }
+    return builder.toString()
+}
+
+internal fun formatDirectoryBalanceForInput(balance: Double): String {
+    if (balance <= 0.0) return ""
+    return if (balance % 1.0 == 0.0) {
+        balance.toLong().toString()
+    } else {
+        balance.toBigDecimal().stripTrailingZeros().toPlainString()
+    }
+}
+
+internal fun findMatchingCustomerId(
+    customers: List<CustomerEntity>,
+    name: String,
+    phone: String
+): Long {
+    val cleanName = name.trim()
+    val cleanPhone = phone.trim()
+    if (cleanName.isBlank() && cleanPhone.isBlank()) return 0L
+    return customers.firstOrNull { c ->
+        (cleanName.isNotBlank() && c.name.trim().equals(cleanName, ignoreCase = true)) ||
+            (cleanPhone.isNotBlank() && c.phone.trim() == cleanPhone)
+    }?.id ?: 0L
+}
+
+internal fun findMatchingSupplierId(
+    suppliers: List<SupplierEntity>,
+    name: String,
+    phone: String
+): Long {
+    val cleanName = name.trim()
+    val cleanPhone = phone.trim()
+    if (cleanName.isBlank() && cleanPhone.isBlank()) return 0L
+    return suppliers.firstOrNull { s ->
+        (cleanName.isNotBlank() && s.name.trim().equals(cleanName, ignoreCase = true)) ||
+            (cleanPhone.isNotBlank() && s.phone.trim() == cleanPhone)
+    }?.id ?: 0L
+}
+
 @Composable
 fun CustomersSuppliersDialog(
     customers: List<CustomerEntity>,
@@ -116,6 +178,7 @@ fun CustomersSuppliersDialog(
     onDeleteCustomer: (Long) -> Unit,
     onToggleSupplierActive: (SupplierEntity) -> Unit,
     onDeleteSupplier: (Long) -> Unit,
+    onOpenPartyLedger: ((String) -> Unit)? = null,
     onNotifyMessage: (String) -> Unit = {},
     onDismiss: () -> Unit
 ) {
@@ -154,13 +217,13 @@ fun CustomersSuppliersDialog(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.Default.Close, contentDescription = strings.close, tint = TextSecondary)
                     }
                 }
                 HorizontalDivider(color = Color(0xFFE2E8F0))
 
-                // Bounded Scrollable Directory Body
+                // Bounded Unified Scrollable Directory Body
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -178,6 +241,7 @@ fun CustomersSuppliersDialog(
                         onDeleteCustomer = onDeleteCustomer,
                         onToggleSupplierActive = onToggleSupplierActive,
                         onDeleteSupplier = onDeleteSupplier,
+                        onOpenPartyLedger = onOpenPartyLedger,
                         onNotifyMessage = onNotifyMessage,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -236,6 +300,7 @@ fun CustomerSupplierDirectoryContent(
     var notesInput by remember { mutableStateOf("") }
     var balanceInput by remember { mutableStateOf("") }
     var isActiveInput by remember { mutableStateOf(true) }
+    var pendingDeleteParty by remember { mutableStateOf<PendingDirectoryDelete?>(null) }
 
     fun resetForm() {
         editingCustomerId = 0L
@@ -302,430 +367,504 @@ fun CustomerSupplierDirectoryContent(
     val customerNamesLower = remember(customers) { customers.map { it.name.trim().lowercase() }.toSet() }
     val supplierNamesLower = remember(suppliers) { suppliers.map { it.name.trim().lowercase() }.toSet() }
 
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    val targetToDelete = pendingDeleteParty
+    if (targetToDelete != null) {
+        AlertDialog(
+            onDismissRequest = { pendingDeleteParty = null },
+            containerColor = Color.White,
+            title = {
+                Text(
+                    text = "${strings.delete} ${targetToDelete.name}?",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+            },
+            text = {
+                val roleLabel = if (targetToDelete.isCustomer) strings.customersTabLabel else strings.suppliersTabLabel
+                Text(
+                    text = "${targetToDelete.name} ($roleLabel)",
+                    fontSize = 13.sp,
+                    color = TextSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (targetToDelete.isCustomer) {
+                            onDeleteCustomer(targetToDelete.id)
+                            if (editingCustomerId == targetToDelete.id) resetForm()
+                        } else {
+                            onDeleteSupplier(targetToDelete.id)
+                            if (editingSupplierId == targetToDelete.id) resetForm()
+                        }
+                        pendingDeleteParty = null
+                    },
+                    colors = appFilledButtonColors(AlertRedDark),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .heightIn(min = 44.dp)
+                        .testTag("directory_delete_confirm_button")
+                ) {
+                    Text(strings.delete, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { pendingDeleteParty = null },
+                    modifier = Modifier
+                        .heightIn(min = 44.dp)
+                        .testTag("directory_delete_cancel_button")
+                ) {
+                    Text(strings.cancel, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextSecondary)
+                }
+            },
+            modifier = Modifier.testTag("directory_delete_confirm_dialog")
+        )
+    }
+
+    // Single unified scrollable LazyColumn prevents small-screen clipping when the Add/Edit form expands
+    LazyColumn(
+        modifier = modifier.testTag("directory_unified_lazy_column"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(bottom = if (embeddedInLedger) 16.dp else 12.dp)
     ) {
         // Tab Switcher: Customers vs Suppliers
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf(
-                Triple("CUSTOMERS", "${strings.customersTabLabel} (${customers.size})".toEnglishDigits(), BrandTealPrimary),
-                Triple("SUPPLIERS", "${strings.suppliersTabLabel} (${suppliers.size})".toEnglishDigits(), AccentBlueBuy)
-            ).forEach { (key, label, activeColor) ->
-                val selected = activeTab == key
-                Button(
-                    onClick = { activeTab = key },
-                    colors = appFilledButtonColors(
-                        containerColor = if (selected) activeColor else Color(0xFFF1F5F9),
-                        contentColor = if (selected) Color.White else TextPrimary
-                    ),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 42.dp)
-                        .testTag("directory_tab_$key")
-                ) {
-                    Text(
-                        text = label,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+        item(key = "directory_tabs") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf(
+                    Triple("CUSTOMERS", "${strings.customersTabLabel} (${customers.size})".toEnglishDigits(), BrandTealPrimary),
+                    Triple("SUPPLIERS", "${strings.suppliersTabLabel} (${suppliers.size})".toEnglishDigits(), AccentBlueBuy)
+                ).forEach { (key, label, activeColor) ->
+                    val selected = activeTab == key
+                    Button(
+                        onClick = { activeTab = key },
+                        colors = appFilledButtonColors(
+                            containerColor = if (selected) activeColor else Color(0xFFF1F5F9),
+                            contentColor = if (selected) Color.White else TextPrimary
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 44.dp)
+                            .testTag("directory_tab_$key")
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }
 
         // Action Buttons Row: Pick from Phone Book + Add New Contact
         if (canManageCustomers || canManageSuppliers) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = launchPhonePicker,
-                    colors = appFilledButtonColors(containerColor = BrandTealDark),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                    modifier = Modifier
-                        .weight(1.15f)
-                        .fillMaxHeight()
-                        .heightIn(min = 44.dp)
-                        .testTag("pick_phonebook_contact_btn")
+            item(key = "directory_actions") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Contacts, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = strings.pickFromPhoneBook,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center
-                    )
-                }
+                    Button(
+                        onClick = launchPhonePicker,
+                        colors = appFilledButtonColors(containerColor = BrandTealDark),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .weight(1.15f)
+                            .heightIn(min = 46.dp)
+                            .testTag("pick_phonebook_contact_btn")
+                    ) {
+                        Icon(Icons.Default.Contacts, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = strings.pickFromPhoneBook,
+                            fontSize = 12.sp,
+                            lineHeight = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center
+                        )
+                    }
 
-                OutlinedButton(
-                    onClick = {
-                        if (isFormVisible && editingRoleHint == null && nameInput.isBlank() && phoneInput.isBlank()) {
-                            resetForm()
-                        } else {
-                            editingCustomerId = 0L
-                            editingSupplierId = 0L
-                            editingRoleHint = null
-                            nameInput = ""
-                            phoneInput = ""
-                            emailInput = ""
-                            addressInput = ""
-                            gstInput = ""
-                            notesInput = ""
-                            balanceInput = ""
-                            isActiveInput = true
-                            isFormVisible = true
-                        }
-                    },
-                    colors = appOutlinedButtonColors(BrandTealDark, Color.White),
-                    border = BorderStroke(1.2.dp, BrandTealPrimary),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                    modifier = Modifier
-                        .weight(0.85f)
-                        .fillMaxHeight()
-                        .heightIn(min = 44.dp)
-                        .testTag("directory_toggle_add_form_btn")
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = strings.addNewPartyBtn,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center
-                    )
+                    OutlinedButton(
+                        onClick = {
+                            if (isFormVisible && editingRoleHint == null && nameInput.isBlank() && phoneInput.isBlank()) {
+                                resetForm()
+                            } else {
+                                editingCustomerId = 0L
+                                editingSupplierId = 0L
+                                editingRoleHint = null
+                                nameInput = ""
+                                phoneInput = ""
+                                emailInput = ""
+                                addressInput = ""
+                                gstInput = ""
+                                notesInput = ""
+                                balanceInput = ""
+                                isActiveInput = true
+                                isFormVisible = true
+                            }
+                        },
+                        colors = appOutlinedButtonColors(BrandTealDark, Color.White),
+                        border = BorderStroke(1.2.dp, BrandTealPrimary),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .weight(0.85f)
+                            .heightIn(min = 46.dp)
+                            .testTag("directory_toggle_add_form_btn")
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = strings.addNewPartyBtn,
+                            fontSize = 12.sp,
+                            lineHeight = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }
 
         // Expandable Add / Edit Contact Form (Also holds picked Phone Book data safely for local editing)
         if (isFormVisible) {
-            Card(
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC)),
-                border = BorderStroke(1.5.dp, CardBorderHighlightBlue),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("directory_contact_form_card")
-            ) {
-                Column(
+            item(key = "directory_contact_form") {
+                Card(
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC)),
+                    border = BorderStroke(1.5.dp, CardBorderHighlightBlue),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .testTag("directory_contact_form_card")
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (editingRoleHint != null) strings.editPartyTitle else strings.addNewPartyBtn,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = BrandTealDark
-                        )
-                        IconButton(onClick = { resetForm() }, modifier = Modifier.size(28.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = strings.close, tint = TextSecondary, modifier = Modifier.size(16.dp))
-                        }
-                    }
-
-                    Text(
-                        text = "ℹ️ ${strings.contactPhoneBookNote}",
-                        fontSize = 10.sp,
-                        color = AccentBlueDark,
-                        lineHeight = 13.sp
-                    )
-
-                    OutlinedTextField(
-                        value = nameInput,
-                        onValueChange = { nameInput = it },
-                        label = { Text(strings.contactNameLabel, fontSize = 11.sp) },
-                        singleLine = true,
-                        colors = fieldColors,
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .testTag("directory_name_input")
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        OutlinedTextField(
-                            value = phoneInput,
-                            onValueChange = {
-                                val cleaned = it.toEnglishDigits().filter { c -> c.isDigit() }
-                                if (cleaned.length <= 15) phoneInput = cleaned
-                            },
-                            label = { Text(strings.mobileNumberLabel, fontSize = 11.sp) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                            singleLine = true,
-                            colors = fieldColors,
-                            modifier = Modifier
-                                .weight(1.2f)
-                                .testTag("directory_phone_input")
-                        )
-                        OutlinedTextField(
-                            value = balanceInput,
-                            onValueChange = { balanceInput = it.toEnglishDigits().filter { c -> c.isDigit() || c == '.' } },
-                            label = { Text(strings.amountRupee, fontSize = 11.sp) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            colors = fieldColors,
-                            modifier = Modifier.weight(0.8f)
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = emailInput,
-                            onValueChange = { emailInput = it },
-                            label = { Text(strings.authEmailLabel.replace("*", "").trim(), fontSize = 11.sp) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                            singleLine = true,
-                            colors = fieldColors,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("directory_email_input")
-                        )
-                        OutlinedTextField(
-                            value = gstInput,
-                            onValueChange = { gstInput = it.uppercase() },
-                            label = { Text(strings.contactGstLabel, fontSize = 11.sp) },
-                            singleLine = true,
-                            colors = fieldColors,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("directory_gst_input")
-                        )
-                    }
-
-                    OutlinedTextField(
-                        value = addressInput,
-                        onValueChange = { addressInput = it },
-                        label = { Text(strings.contactAddressLabel, fontSize = 11.sp) },
-                        singleLine = true,
-                        colors = fieldColors,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("directory_address_input")
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = notesInput,
-                            onValueChange = { notesInput = it },
-                            label = { Text(strings.notesOptional, fontSize = 11.sp) },
-                            singleLine = true,
-                            colors = fieldColors,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("directory_notes_input")
-                        )
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(top = 4.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (isActiveInput) strings.activeLabel else strings.inactiveLabel,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isActiveInput) AccentGreenDark else AlertRedDark
+                                text = if (editingRoleHint != null) strings.editPartyTitle else strings.addNewPartyBtn,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = BrandTealDark
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Switch(
-                                checked = isActiveInput,
-                                onCheckedChange = { isActiveInput = it },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
-                                    checkedTrackColor = AccentGreenDark,
-                                    uncheckedThumbColor = Color.White,
-                                    uncheckedTrackColor = Color(0xFF94A3B8)
-                                ),
-                                modifier = Modifier.testTag("directory_form_active_switch")
-                            )
+                            IconButton(onClick = { resetForm() }, modifier = Modifier.size(36.dp)) {
+                                Icon(Icons.Default.Close, contentDescription = strings.close, tint = TextSecondary, modifier = Modifier.size(18.dp))
+                            }
                         }
-                    }
 
-                    // 1-Click Save Action Row (Save Customer / Save Supplier / Save Both)
-                    val isNameValid = nameInput.trim().isNotBlank()
-                    val parsedBalance = balanceInput.toDoubleOrNull() ?: 0.0
+                        Text(
+                            text = "ℹ️ ${strings.contactPhoneBookNote}",
+                            fontSize = 11.5.sp,
+                            color = AccentBlueDark,
+                            lineHeight = 15.sp
+                        )
 
-                    if (editingRoleHint == null) {
-                        Row(
+                        OutlinedTextField(
+                            value = nameInput,
+                            onValueChange = { nameInput = it },
+                            label = { Text(strings.contactNameLabel, fontSize = 12.sp) },
+                            singleLine = true,
+                            colors = fieldColors,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(IntrinsicSize.Min),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            if (canManageCustomers) {
-                                Button(
-                                    onClick = {
-                                        onSaveDirectoryContact(
-                                            nameInput, phoneInput, emailInput, addressInput, gstInput, notesInput,
-                                            parsedBalance, isActiveInput, true, false, 0L, 0L
-                                        )
-                                        activeTab = "CUSTOMERS"
-                                        resetForm()
-                                    },
-                                    enabled = isNameValid,
-                                    colors = appFilledButtonColors(BrandTealPrimary),
-                                    shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
-                                        .heightIn(min = 44.dp)
-                                        .testTag("directory_save_customer_btn")
-                                ) {
-                                    Text(
-                                        text = strings.saveAsCustomerBtn,
-                                        fontSize = 10.5.sp,
-                                        lineHeight = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2
-                                    )
-                                }
-                            }
-                            if (canManageSuppliers) {
-                                Button(
-                                    onClick = {
-                                        onSaveDirectoryContact(
-                                            nameInput, phoneInput, emailInput, addressInput, gstInput, notesInput,
-                                            parsedBalance, isActiveInput, false, true, 0L, 0L
-                                        )
-                                        activeTab = "SUPPLIERS"
-                                        resetForm()
-                                    },
-                                    enabled = isNameValid,
-                                    colors = appFilledButtonColors(AccentBlueBuy),
-                                    shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
-                                        .heightIn(min = 44.dp)
-                                        .testTag("directory_save_supplier_btn")
-                                ) {
-                                    Text(
-                                        text = strings.saveAsSupplierBtn,
-                                        fontSize = 10.5.sp,
-                                        lineHeight = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2
-                                    )
-                                }
-                            }
-                            if (canManageCustomers && canManageSuppliers) {
-                                Button(
-                                    onClick = {
-                                        onSaveDirectoryContact(
-                                            nameInput, phoneInput, emailInput, addressInput, gstInput, notesInput,
-                                            parsedBalance, isActiveInput, true, true, 0L, 0L
-                                        )
-                                        resetForm()
-                                    },
-                                    enabled = isNameValid,
-                                    colors = appFilledButtonColors(AccentGreenDark),
-                                    shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
-                                        .heightIn(min = 44.dp)
-                                        .testTag("directory_save_both_btn")
-                                ) {
-                                    Text(
-                                        text = strings.saveAsBothBtn,
-                                        fontSize = 10.5.sp,
-                                        lineHeight = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2
-                                    )
-                                }
-                            }
-                        }
-                    } else {
+                                .testTag("directory_name_input")
+                        )
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Button(
-                                onClick = {
-                                    val saveCust = editingRoleHint == "CUSTOMER"
-                                    val saveSup = editingRoleHint == "SUPPLIER"
-                                    onSaveDirectoryContact(
-                                        nameInput, phoneInput, emailInput, addressInput, gstInput, notesInput,
-                                        parsedBalance, isActiveInput, saveCust, saveSup, editingCustomerId, editingSupplierId
-                                    )
-                                    resetForm()
+                            OutlinedTextField(
+                                value = phoneInput,
+                                onValueChange = {
+                                    val cleaned = it.toEnglishDigits().filter { c -> c.isDigit() }
+                                    if (cleaned.length <= 15) phoneInput = cleaned
                                 },
-                                enabled = isNameValid,
-                                colors = appFilledButtonColors(BrandTealDark),
-                                shape = RoundedCornerShape(10.dp),
+                                label = { Text(strings.mobileNumberLabel, fontSize = 12.sp) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                singleLine = true,
+                                colors = fieldColors,
+                                modifier = Modifier
+                                    .weight(1.2f)
+                                    .testTag("directory_phone_input")
+                            )
+                            OutlinedTextField(
+                                value = balanceInput,
+                                onValueChange = { balanceInput = sanitizeDirectoryDecimalInput(it) },
+                                label = { Text(strings.amountRupee, fontSize = 12.sp) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                colors = fieldColors,
+                                modifier = Modifier
+                                    .weight(0.8f)
+                                    .testTag("directory_balance_input")
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = emailInput,
+                                onValueChange = { emailInput = it },
+                                label = { Text(strings.authEmailLabel.replace("*", "").trim(), fontSize = 12.sp) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                                singleLine = true,
+                                colors = fieldColors,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 44.dp)
-                                    .testTag("directory_update_contact_btn")
-                            ) {
-                                Text(strings.save, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            }
+                                    .testTag("directory_email_input")
+                            )
+                            OutlinedTextField(
+                                value = gstInput,
+                                onValueChange = { gstInput = it.uppercase() },
+                                label = { Text(strings.contactGstLabel, fontSize = 12.sp) },
+                                singleLine = true,
+                                colors = fieldColors,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("directory_gst_input")
+                            )
+                        }
 
-                            if (canManageCustomers && canManageSuppliers) {
+                        OutlinedTextField(
+                            value = addressInput,
+                            onValueChange = { addressInput = it },
+                            label = { Text(strings.contactAddressLabel, fontSize = 12.sp) },
+                            singleLine = true,
+                            colors = fieldColors,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("directory_address_input")
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = notesInput,
+                                onValueChange = { notesInput = it },
+                                label = { Text(strings.notesOptional, fontSize = 12.sp) },
+                                singleLine = true,
+                                colors = fieldColors,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("directory_notes_input")
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(top = 4.dp)
+                            ) {
+                                Text(
+                                    text = if (isActiveInput) strings.activeLabel else strings.inactiveLabel,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isActiveInput) AccentGreenDark else AlertRedDark
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Switch(
+                                    checked = isActiveInput,
+                                    onCheckedChange = { isActiveInput = it },
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = Color.White,
+                                        checkedTrackColor = AccentGreenDark,
+                                        uncheckedThumbColor = Color.White,
+                                        uncheckedTrackColor = Color(0xFF94A3B8)
+                                    ),
+                                    modifier = Modifier.testTag("directory_form_active_switch")
+                                )
+                            }
+                        }
+
+                        // 1-Click Save Action Row (Save Customer / Save Supplier / Save Both)
+                        val isNameValid = nameInput.trim().isNotBlank()
+                        val parsedBalance = balanceInput.toDoubleOrNull() ?: 0.0
+
+                        if (editingRoleHint == null) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (canManageCustomers) {
+                                    Button(
+                                        onClick = {
+                                            onSaveDirectoryContact(
+                                                nameInput, phoneInput, emailInput, addressInput, gstInput, notesInput,
+                                                parsedBalance, isActiveInput, true, false, 0L, 0L
+                                            )
+                                            activeTab = "CUSTOMERS"
+                                            resetForm()
+                                        },
+                                        enabled = isNameValid,
+                                        colors = appFilledButtonColors(BrandTealPrimary),
+                                        shape = RoundedCornerShape(10.dp),
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 46.dp)
+                                            .testTag("directory_save_customer_btn")
+                                    ) {
+                                        Text(
+                                            text = strings.saveAsCustomerBtn,
+                                            fontSize = 11.5.sp,
+                                            lineHeight = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                if (canManageSuppliers) {
+                                    Button(
+                                        onClick = {
+                                            onSaveDirectoryContact(
+                                                nameInput, phoneInput, emailInput, addressInput, gstInput, notesInput,
+                                                parsedBalance, isActiveInput, false, true, 0L, 0L
+                                            )
+                                            activeTab = "SUPPLIERS"
+                                            resetForm()
+                                        },
+                                        enabled = isNameValid,
+                                        colors = appFilledButtonColors(AccentBlueBuy),
+                                        shape = RoundedCornerShape(10.dp),
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 46.dp)
+                                            .testTag("directory_save_supplier_btn")
+                                    ) {
+                                        Text(
+                                            text = strings.saveAsSupplierBtn,
+                                            fontSize = 11.5.sp,
+                                            lineHeight = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                if (canManageCustomers && canManageSuppliers) {
+                                    Button(
+                                        onClick = {
+                                            val matchedCustId = findMatchingCustomerId(customers, nameInput, phoneInput)
+                                            val matchedSupId = findMatchingSupplierId(suppliers, nameInput, phoneInput)
+                                            onSaveDirectoryContact(
+                                                nameInput, phoneInput, emailInput, addressInput, gstInput, notesInput,
+                                                parsedBalance, isActiveInput, true, true, matchedCustId, matchedSupId
+                                            )
+                                            resetForm()
+                                        },
+                                        enabled = isNameValid,
+                                        colors = appFilledButtonColors(AccentGreenDark),
+                                        shape = RoundedCornerShape(10.dp),
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 46.dp)
+                                            .testTag("directory_save_both_btn")
+                                    ) {
+                                        Text(
+                                            text = strings.saveAsBothBtn,
+                                            fontSize = 11.5.sp,
+                                            lineHeight = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Button(
                                     onClick = {
+                                        val saveCust = editingRoleHint == "CUSTOMER"
+                                        val saveSup = editingRoleHint == "SUPPLIER"
                                         onSaveDirectoryContact(
                                             nameInput, phoneInput, emailInput, addressInput, gstInput, notesInput,
-                                            parsedBalance, isActiveInput, true, true, editingCustomerId, editingSupplierId
+                                            parsedBalance, isActiveInput, saveCust, saveSup, editingCustomerId, editingSupplierId
                                         )
                                         resetForm()
                                     },
                                     enabled = isNameValid,
-                                    colors = appFilledButtonColors(AccentGreenDark),
+                                    colors = appFilledButtonColors(BrandTealDark),
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .heightIn(min = 44.dp)
-                                        .testTag("directory_update_both_btn")
+                                        .heightIn(min = 46.dp)
+                                        .testTag("directory_update_contact_btn")
                                 ) {
-                                    Text(
-                                        text = strings.saveAsBothBtn,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                    Text(strings.save, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                }
+
+                                if (canManageCustomers && canManageSuppliers) {
+                                    Button(
+                                        onClick = {
+                                            val resolvedCustomerId = if (editingCustomerId > 0L) {
+                                                editingCustomerId
+                                            } else {
+                                                findMatchingCustomerId(customers, nameInput, phoneInput)
+                                            }
+                                            val resolvedSupplierId = if (editingSupplierId > 0L) {
+                                                editingSupplierId
+                                            } else {
+                                                findMatchingSupplierId(suppliers, nameInput, phoneInput)
+                                            }
+                                            onSaveDirectoryContact(
+                                                nameInput, phoneInput, emailInput, addressInput, gstInput, notesInput,
+                                                parsedBalance, isActiveInput, true, true, resolvedCustomerId, resolvedSupplierId
+                                            )
+                                            resetForm()
+                                        },
+                                        enabled = isNameValid,
+                                        colors = appFilledButtonColors(AccentGreenDark),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 46.dp)
+                                            .testTag("directory_update_both_btn")
+                                    ) {
+                                        Text(
+                                            text = strings.saveAsBothBtn,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -735,171 +874,187 @@ fun CustomerSupplierDirectoryContent(
         }
 
         // Search by Name or Mobile
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
-            placeholder = { Text(strings.searchNameOrMobileHint, fontSize = 12.sp) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = BrandTealPrimary) },
-            trailingIcon = {
-                if (searchQuery.isNotBlank()) {
-                    IconButton(onClick = { searchQuery = "" }) {
-                        Icon(Icons.Default.Close, contentDescription = strings.close, tint = TextSecondary, modifier = Modifier.size(16.dp))
+        item(key = "directory_search") {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text(strings.searchNameOrMobileHint, fontSize = 12.5.sp) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = BrandTealPrimary) },
+                trailingIcon = {
+                    if (searchQuery.isNotBlank()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = strings.close, tint = TextSecondary, modifier = Modifier.size(18.dp))
+                        }
                     }
-                }
-            },
-            singleLine = true,
-            colors = fieldColors,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("directory_search_input")
-        )
+                },
+                singleLine = true,
+                colors = fieldColors,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("directory_search_input")
+            )
+        }
 
         // Filter Chips: All / Active / Inactive
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            listOf(
-                "ALL" to strings.all,
-                "ACTIVE" to strings.activeLabel,
-                "INACTIVE" to strings.inactiveLabel
-            ).forEach { (key, label) ->
-                val selected = statusFilter == key
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (selected) BrandTealDark else Color(0xFFF1F5F9),
-                    border = BorderStroke(1.dp, if (selected) BrandTealDark else Color(0xFFCBD5E1)),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { statusFilter = key }
-                        .testTag("directory_filter_$key")
-                ) {
-                    Text(
-                        text = label,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (selected) Color.White else Color(0xFF334155),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
+        item(key = "directory_filters") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(
+                    "ALL" to strings.all,
+                    "ACTIVE" to strings.activeLabel,
+                    "INACTIVE" to strings.inactiveLabel
+                ).forEach { (key, label) ->
+                    val selected = statusFilter == key
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (selected) BrandTealDark else Color(0xFFF1F5F9),
+                        border = BorderStroke(1.dp, if (selected) BrandTealDark else Color(0xFFCBD5E1)),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { statusFilter = key }
+                            .testTag("directory_filter_$key")
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (selected) Color.White else Color(0xFF334155),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
                 }
             }
         }
 
-        // Directory List
-        val listModifier = if (embeddedInLedger) {
-            Modifier.fillMaxWidth().weight(1f)
-        } else {
-            Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 260.dp)
-        }
-
-        LazyColumn(
-            modifier = listModifier,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(bottom = 8.dp)
-        ) {
-            if (activeTab == "CUSTOMERS") {
-                if (filteredCustomers.isEmpty()) {
-                    item {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().padding(24.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(strings.noContactsFound, fontSize = 12.sp, color = TextSecondary, textAlign = TextAlign.Center)
-                        }
-                    }
-                } else {
-                    items(filteredCustomers, key = { "cust_${it.id}" }) { cust ->
-                        val alsoSupplier = supplierNamesLower.contains(cust.name.trim().lowercase())
-                        PartyDirectoryItemCard(
-                            name = cust.name,
-                            phone = cust.phone,
-                            email = cust.email,
-                            address = cust.address,
-                            gstNumber = cust.gstNumber,
-                            notes = cust.notes,
-                            balanceLabel = "${strings.khatavahiUdharBal}: ₹${cust.udharBalance.toInt()}",
-                            isActive = cust.isActive,
-                            otherRoleBadge = if (alsoSupplier) strings.suppliersTabLabel else null,
-                            quickAddOtherLabel = if (!alsoSupplier && canManageSuppliers) strings.alsoAddAsSupplier else null,
-                            canManage = canManageCustomers,
-                            onToggleActive = { onToggleCustomerActive(cust) },
-                            onEdit = {
-                                editingCustomerId = cust.id
-                                editingSupplierId = 0L
-                                editingRoleHint = "CUSTOMER"
-                                nameInput = cust.name
-                                phoneInput = cust.phone
-                                emailInput = cust.email
-                                addressInput = cust.address
-                                gstInput = cust.gstNumber
-                                notesInput = cust.notes
-                                balanceInput = if (cust.udharBalance > 0.0) cust.udharBalance.toInt().toString() else ""
-                                isActiveInput = cust.isActive
-                                isFormVisible = true
-                            },
-                            onQuickAddOtherRole = {
-                                onSaveDirectoryContact(
-                                    cust.name, cust.phone, cust.email, cust.address, cust.gstNumber, cust.notes,
-                                    0.0, cust.isActive, false, true, 0L, 0L
-                                )
-                            },
-                            onDelete = { onDeleteCustomer(cust.id) },
-                            onOpenLedger = onOpenPartyLedger?.let { cb -> { cb(cust.name) } }
-                        )
+        // Directory List Items
+        if (activeTab == "CUSTOMERS") {
+            if (filteredCustomers.isEmpty()) {
+                item(key = "directory_empty_customers") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(strings.noContactsFound, fontSize = 12.5.sp, color = TextSecondary, textAlign = TextAlign.Center)
                     }
                 }
             } else {
-                if (filteredSuppliers.isEmpty()) {
-                    item {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().padding(24.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(strings.noContactsFound, fontSize = 12.sp, color = TextSecondary, textAlign = TextAlign.Center)
-                        }
+                items(filteredCustomers, key = { "cust_${it.id}" }) { cust ->
+                    val alsoSupplier = supplierNamesLower.contains(cust.name.trim().lowercase())
+                    PartyDirectoryItemCard(
+                        name = cust.name,
+                        phone = cust.phone,
+                        email = cust.email,
+                        address = cust.address,
+                        gstNumber = cust.gstNumber,
+                        notes = cust.notes,
+                        balanceLabel = "${strings.khatavahiUdharBal}: ₹${cust.udharBalance.toInt()}",
+                        isActive = cust.isActive,
+                        otherRoleBadge = if (alsoSupplier) strings.suppliersTabLabel else null,
+                        quickAddOtherLabel = if (!alsoSupplier && canManageSuppliers) strings.alsoAddAsSupplier else null,
+                        canManage = canManageCustomers,
+                        editTestTag = "directory_edit_customer_${cust.id}",
+                        deleteTestTag = "directory_delete_customer_${cust.id}",
+                        openLedgerTestTag = "directory_khatavahi_customer_${cust.id}",
+                        onToggleActive = { onToggleCustomerActive(cust) },
+                        onEdit = {
+                            editingCustomerId = cust.id
+                            editingSupplierId = 0L
+                            editingRoleHint = "CUSTOMER"
+                            nameInput = cust.name
+                            phoneInput = cust.phone
+                            emailInput = cust.email
+                            addressInput = cust.address
+                            gstInput = cust.gstNumber
+                            notesInput = cust.notes
+                            balanceInput = formatDirectoryBalanceForInput(cust.udharBalance)
+                            isActiveInput = cust.isActive
+                            isFormVisible = true
+                        },
+                        onQuickAddOtherRole = {
+                            val existingSupId = findMatchingSupplierId(suppliers, cust.name, cust.phone)
+                            onSaveDirectoryContact(
+                                cust.name, cust.phone, cust.email, cust.address, cust.gstNumber, cust.notes,
+                                0.0, cust.isActive, false, true, 0L, existingSupId
+                            )
+                        },
+                        onDelete = {
+                            pendingDeleteParty = PendingDirectoryDelete(
+                                id = cust.id,
+                                name = cust.name,
+                                isCustomer = true
+                            )
+                        },
+                        onOpenLedger = onOpenPartyLedger?.let { cb -> { cb(cust.name) } }
+                    )
+                }
+            }
+        } else {
+            if (filteredSuppliers.isEmpty()) {
+                item(key = "directory_empty_suppliers") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(strings.noContactsFound, fontSize = 12.5.sp, color = TextSecondary, textAlign = TextAlign.Center)
                     }
-                } else {
-                    items(filteredSuppliers, key = { "sup_${it.id}" }) { sup ->
-                        val alsoCustomer = customerNamesLower.contains(sup.name.trim().lowercase())
-                        PartyDirectoryItemCard(
-                            name = sup.name,
-                            phone = sup.phone,
-                            email = sup.email,
-                            address = sup.address,
-                            gstNumber = sup.gstNumber,
-                            notes = sup.notes,
-                            balanceLabel = "Due: ₹${sup.balanceDue.toInt()}",
-                            isActive = sup.isActive,
-                            otherRoleBadge = if (alsoCustomer) strings.customersTabLabel else null,
-                            quickAddOtherLabel = if (!alsoCustomer && canManageCustomers) strings.alsoAddAsCustomer else null,
-                            canManage = canManageSuppliers,
-                            onToggleActive = { onToggleSupplierActive(sup) },
-                            onEdit = {
-                                editingCustomerId = 0L
-                                editingSupplierId = sup.id
-                                editingRoleHint = "SUPPLIER"
-                                nameInput = sup.name
-                                phoneInput = sup.phone
-                                emailInput = sup.email
-                                addressInput = sup.address
-                                gstInput = sup.gstNumber
-                                notesInput = sup.notes
-                                balanceInput = if (sup.balanceDue > 0.0) sup.balanceDue.toInt().toString() else ""
-                                isActiveInput = sup.isActive
-                                isFormVisible = true
-                            },
-                            onQuickAddOtherRole = {
-                                onSaveDirectoryContact(
-                                    sup.name, sup.phone, sup.email, sup.address, sup.gstNumber, sup.notes,
-                                    0.0, sup.isActive, true, false, 0L, 0L
-                                )
-                            },
-                            onDelete = { onDeleteSupplier(sup.id) },
-                            onOpenLedger = onOpenPartyLedger?.let { cb -> { cb(sup.name) } }
-                        )
-                    }
+                }
+            } else {
+                items(filteredSuppliers, key = { "sup_${it.id}" }) { sup ->
+                    val alsoCustomer = customerNamesLower.contains(sup.name.trim().lowercase())
+                    PartyDirectoryItemCard(
+                        name = sup.name,
+                        phone = sup.phone,
+                        email = sup.email,
+                        address = sup.address,
+                        gstNumber = sup.gstNumber,
+                        notes = sup.notes,
+                        balanceLabel = "Due: ₹${sup.balanceDue.toInt()}",
+                        isActive = sup.isActive,
+                        otherRoleBadge = if (alsoCustomer) strings.customersTabLabel else null,
+                        quickAddOtherLabel = if (!alsoCustomer && canManageCustomers) strings.alsoAddAsCustomer else null,
+                        canManage = canManageSuppliers,
+                        editTestTag = "directory_edit_supplier_${sup.id}",
+                        deleteTestTag = "directory_delete_supplier_${sup.id}",
+                        openLedgerTestTag = "directory_khatavahi_supplier_${sup.id}",
+                        onToggleActive = { onToggleSupplierActive(sup) },
+                        onEdit = {
+                            editingCustomerId = 0L
+                            editingSupplierId = sup.id
+                            editingRoleHint = "SUPPLIER"
+                            nameInput = sup.name
+                            phoneInput = sup.phone
+                            emailInput = sup.email
+                            addressInput = sup.address
+                            gstInput = sup.gstNumber
+                            notesInput = sup.notes
+                            balanceInput = formatDirectoryBalanceForInput(sup.balanceDue)
+                            isActiveInput = sup.isActive
+                            isFormVisible = true
+                        },
+                        onQuickAddOtherRole = {
+                            val existingCustId = findMatchingCustomerId(customers, sup.name, sup.phone)
+                            onSaveDirectoryContact(
+                                sup.name, sup.phone, sup.email, sup.address, sup.gstNumber, sup.notes,
+                                0.0, sup.isActive, true, false, existingCustId, 0L
+                            )
+                        },
+                        onDelete = {
+                            pendingDeleteParty = PendingDirectoryDelete(
+                                id = sup.id,
+                                name = sup.name,
+                                isCustomer = false
+                            )
+                        },
+                        onOpenLedger = onOpenPartyLedger?.let { cb -> { cb(sup.name) } }
+                    )
                 }
             }
         }
@@ -919,6 +1074,9 @@ private fun PartyDirectoryItemCard(
     otherRoleBadge: String?,
     quickAddOtherLabel: String?,
     canManage: Boolean,
+    editTestTag: String,
+    deleteTestTag: String,
+    openLedgerTestTag: String,
     onToggleActive: () -> Unit,
     onEdit: () -> Unit,
     onQuickAddOtherRole: () -> Unit,
@@ -936,14 +1094,14 @@ private fun PartyDirectoryItemCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -954,7 +1112,8 @@ private fun PartyDirectoryItemCard(
                             fontSize = 14.sp,
                             color = if (isActive) TextPrimary else TextSecondary,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                         Surface(
                             shape = RoundedCornerShape(6.dp),
@@ -962,10 +1121,10 @@ private fun PartyDirectoryItemCard(
                         ) {
                             Text(
                                 text = if (isActive) strings.activeLabel else strings.inactiveLabel,
-                                fontSize = 9.5.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isActive) AccentGreenDark else Color(0xFF475569),
-                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
                         if (!otherRoleBadge.isNullOrBlank()) {
@@ -975,10 +1134,10 @@ private fun PartyDirectoryItemCard(
                             ) {
                                 Text(
                                     text = otherRoleBadge,
-                                    fontSize = 9.5.sp,
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = AccentBlueDark,
-                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                 )
                             }
                         }
@@ -989,11 +1148,11 @@ private fun PartyDirectoryItemCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         if (phone.isNotBlank()) {
-                            Icon(Icons.Default.Phone, contentDescription = null, tint = BrandTealPrimary, modifier = Modifier.size(12.dp))
+                            Icon(Icons.Default.Phone, contentDescription = null, tint = BrandTealPrimary, modifier = Modifier.size(13.dp))
                         }
                         Text(
                             text = "${phone.ifBlank { "-" }} • $balanceLabel".toEnglishDigits(),
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = Color(0xFF334155),
                             fontWeight = FontWeight.Medium
                         )
@@ -1020,14 +1179,14 @@ private fun PartyDirectoryItemCard(
                         email.takeIf { it.isNotBlank() },
                         gstNumber.takeIf { it.isNotBlank() }?.let { "GST: $it" }
                     ).joinToString(" • ").toEnglishDigits(),
-                    fontSize = 10.5.sp,
+                    fontSize = 11.5.sp,
                     color = TextSecondary
                 )
             }
             if (address.isNotBlank()) {
                 Text(
                     text = "📍 ${address.toEnglishDigits()}",
-                    fontSize = 10.5.sp,
+                    fontSize = 11.5.sp,
                     color = TextSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -1036,7 +1195,7 @@ private fun PartyDirectoryItemCard(
             if (notes.isNotBlank()) {
                 Text(
                     text = "📝 ${notes.toEnglishDigits()}",
-                    fontSize = 10.5.sp,
+                    fontSize = 11.5.sp,
                     color = TextSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -1059,10 +1218,10 @@ private fun PartyDirectoryItemCard(
                     ) {
                         Text(
                             text = quickAddOtherLabel,
-                            fontSize = 10.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = AccentBlueDark,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                         )
                     }
                 }
@@ -1075,16 +1234,17 @@ private fun PartyDirectoryItemCard(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .clickable { onOpenLedger() }
+                            .testTag(openLedgerTestTag)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = null, tint = AccentGreenDark, modifier = Modifier.size(12.dp))
+                            Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = null, tint = AccentGreenDark, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = strings.ledgerTabKhatavahi,
-                                fontSize = 10.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = AccentGreenDark
                             )
@@ -1095,11 +1255,26 @@ private fun PartyDirectoryItemCard(
                 Spacer(modifier = Modifier.weight(1f))
 
                 if (canManage) {
-                    IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.Edit, contentDescription = strings.edit, tint = BrandTealDark, modifier = Modifier.size(16.dp))
-                    }
-                    IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.Delete, contentDescription = strings.delete, tint = AlertRedDark, modifier = Modifier.size(16.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = onEdit,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .testTag(editTestTag)
+                        ) {
+                            Icon(Icons.Default.Edit, contentDescription = strings.edit, tint = BrandTealDark, modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(
+                            onClick = onDelete,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .testTag(deleteTestTag)
+                        ) {
+                            Icon(Icons.Default.Delete, contentDescription = strings.delete, tint = AlertRedDark, modifier = Modifier.size(18.dp))
+                        }
                     }
                 }
             }

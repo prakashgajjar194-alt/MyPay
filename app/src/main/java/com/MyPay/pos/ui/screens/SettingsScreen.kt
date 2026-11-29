@@ -215,7 +215,7 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.width(10.dp))
             Column {
                 Text(text = strings.settingsTitle, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = BrandTealDark)
-                Text(text = strings.settingsSoundboxLangSection, fontSize = 11.sp, color = TextSecondary)
+                Text(text = strings.settingsSoundboxLangSection, fontSize = 12.sp, color = TextSecondary)
             }
         }
 
@@ -247,7 +247,7 @@ fun SettingsScreen(
                         )
                         Text(
                             text = uiState.authSession?.email?.ifBlank { currentProfile.email } ?: currentProfile.email,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = Color(0xFF475569),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -259,7 +259,7 @@ fun SettingsScreen(
                     ) {
                         Text(
                             text = uiState.activeRole.name,
-                            fontSize = 10.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = BrandTealDark,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -286,7 +286,7 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = strings.settingsCustomersSuppliersBtn,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -309,7 +309,7 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = strings.settingsStaffBtn,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -337,7 +337,7 @@ fun SettingsScreen(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = strings.settingsSwitchBusinessBtn,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -359,7 +359,7 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = strings.settingsLogoutBtn,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -403,7 +403,7 @@ fun SettingsScreen(
                                 ) {
                                     Text(
                                         text = "MPIN",
-                                        fontSize = 9.sp,
+                                        fontSize = 11.5.sp,
                                         fontWeight = FontWeight.Black,
                                         color = AccentGreenDark,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -427,7 +427,7 @@ fun SettingsScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = strings.settingsSetMpinBtn,
-                                fontSize = 12.sp,
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -442,14 +442,14 @@ fun SettingsScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = strings.settingsFingerprintSwitch,
-                                    fontSize = 12.sp,
+                                    fontSize = 12.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = Color(0xFF0F172A)
                                 )
                                 if (!biometricAvailable) {
                                     Text(
                                         text = strings.settingsFingerprintUnavailable,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.5.sp,
                                         color = Color(0xFF64748B)
                                     )
                                 }
@@ -509,7 +509,7 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = strings.settingsOpenAdminBtn,
-                            fontSize = 11.sp,
+                            fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -548,7 +548,7 @@ fun SettingsScreen(
                             ) {
                                 Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFF92400E), modifier = Modifier.size(12.dp))
                                 Spacer(modifier = Modifier.width(3.dp))
-                                Text(text = strings.activeBadge, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF92400E))
+                                Text(text = strings.activeBadge, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF92400E))
                             }
                         }
                     }
@@ -564,12 +564,12 @@ fun SettingsScreen(
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
                                 text = "🔒 ${strings.settingsIdentityLockedBanner}",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = Color(0xFF475569)
                             )
                             Text(
                                 text = "✏️ ${strings.settingsOptionalEditableHint}",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = BrandTealDark
                             )
@@ -709,7 +709,7 @@ fun SettingsScreen(
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = strings.settingsUpiSecuritySection,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = AccentGreenDark
                                     )
@@ -718,7 +718,7 @@ fun SettingsScreen(
                                     val timeStr = SimpleDateFormat("dd MMM, hh:mm a", Locale.ENGLISH)
                                         .format(Date(uiState.lastUpiUpdatedAt))
                                         .toEnglishDigits()
-                                    Text(text = timeStr, fontSize = 9.sp, color = Color(0xFF15803D))
+                                    Text(text = timeStr, fontSize = 11.5.sp, color = Color(0xFF15803D))
                                 }
                             }
 
@@ -741,7 +741,7 @@ fun SettingsScreen(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = strings.settingsUpdateUpiBtn,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -764,7 +764,7 @@ fun SettingsScreen(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = strings.settingsChangePinBtn,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -879,13 +879,13 @@ fun SettingsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = strings.categoryDiscountTitle,
-                                fontSize = 12.sp,
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = AccentGreenDark
                             )
                             Text(
                                 text = strings.categoryDiscountSub,
-                                fontSize = 10.sp,
+                                fontSize = 11.5.sp,
                                 color = Color(0xFF475569),
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
@@ -905,7 +905,7 @@ fun SettingsScreen(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = strings.manageCategoryDiscounts,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -952,7 +952,7 @@ fun SettingsScreen(
                         )
                         Text(
                             text = strings.soundboxVoicePreviewNote,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = TextSecondary
                         )
                     }
@@ -982,12 +982,12 @@ fun SettingsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = strings.settingsSelectedLangLabel,
-                                fontSize = 10.sp,
+                                fontSize = 11.5.sp,
                                 color = Color(0xFF64748B)
                             )
                             Text(
                                 text = "${currentLangInfo?.nativeName ?: currentProfile.activeLanguage} (${currentLangInfo?.englishName ?: strings.code.uppercase()})",
-                                fontSize = 13.sp,
+                                fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = BrandTealDark
                             )
@@ -1004,7 +1004,7 @@ fun SettingsScreen(
                         ) {
                             Text(
                                 text = strings.settingsChangeLangBtn,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1082,7 +1082,7 @@ fun SettingsScreen(
                                 "hi" -> "ऑटो सिंक और क्लाउड डेटा बैकअप / रिस्टोर"
                                 else -> "Auto Sync & Cloud Data Backup / Restore"
                             },
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = TextSecondary
                         )
                     }
@@ -1127,7 +1127,7 @@ fun SettingsScreen(
                                     else -> "Offline Mode (Local Safe)"
                                 }
                             },
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = BrandTealDark,
                             maxLines = 1,
@@ -1145,7 +1145,7 @@ fun SettingsScreen(
                         contentPadding = ResponsiveButtonContentPadding,
                         modifier = Modifier.heightIn(min = 44.dp)
                     ) {
-                        Text(text = strings.dashSyncNow, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(text = strings.dashSyncNow, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -1163,9 +1163,9 @@ fun SettingsScreen(
                         Icon(imageVector = Icons.Default.Email, contentDescription = null, tint = AccentGreenDark, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(text = strings.authEmailLabel, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AccentGreenDark)
-                            Text(text = email, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0F172A), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(text = strings.authEmailHelper, fontSize = 10.sp, color = TextSecondary)
+                            Text(text = strings.authEmailLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AccentGreenDark)
+                            Text(text = email, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0F172A), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(text = strings.authEmailHelper, fontSize = 11.5.sp, color = TextSecondary)
                         }
                     }
                 }
@@ -1187,7 +1187,7 @@ fun SettingsScreen(
                     ) {
                         Icon(imageVector = Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = strings.dashDriveBackup, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(text = strings.dashDriveBackup, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
 
                     OutlinedButton(
@@ -1203,7 +1203,7 @@ fun SettingsScreen(
                     ) {
                         Icon(imageVector = Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = strings.dashDriveRestore, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(text = strings.dashDriveRestore, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -1269,189 +1269,15 @@ fun SettingsScreen(
         // PRIVACY, LEGAL & ACCOUNT SECTION (Google Play Store Compliance)
         val isSuperAdminAccount = uiState.platformAdminStatus.role == PlatformAdminRole.SUPER_ADMIN ||
             uiState.isAdminLoggedIn
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            border = BorderStroke(1.5.dp, CardBorderHighlightTeal),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("settings_privacy_legal_section")
-        ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(BrandTealPrimary.copy(alpha = 0.12f))
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Policy,
-                            contentDescription = null,
-                            tint = BrandTealPrimary
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = strings.settingsPrivacyLegalSection,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            color = Color(0xFF0F172A)
-                        )
-                        Text(
-                            text = strings.settingsPrivacyLegalSub,
-                            fontSize = 11.sp,
-                            color = TextSecondary
-                        )
-                    }
-                }
-
-                // Privacy Policy Actions: External Browser + Offline In-App Summary Viewer
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = {
-                            LegalLinksConfig.openExternalHttpsUrl(
-                                context = context,
-                                url = LegalLinksConfig.PRIVACY_POLICY_URL
-                            )
-                        },
-                        colors = appOutlinedButtonColors(BrandTealDark, Color.White),
-                        border = BorderStroke(1.2.dp, BrandTealPrimary),
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = ResponsiveButtonContentPadding,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .testTag("settings_privacy_policy_browser_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = strings.privacyPolicyTitle,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    Button(
-                        onClick = { isPrivacySummaryDialogOpen = true },
-                        colors = appFilledButtonColors(BrandTealDark),
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = ResponsiveButtonContentPadding,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .testTag("settings_privacy_policy_summary_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Policy,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = strings.privacyPolicyViewInAppBtn,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                HorizontalDivider(color = Color(0xFFE2E8F0))
-
-                // Permanent Account Deletion Card (Google Play Account Deletion Policy)
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFFEF2F2),
-                    border = BorderStroke(1.dp, Color(0xFFFECACA)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.DeleteForever,
-                                contentDescription = null,
-                                tint = AlertRedDark,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = strings.deleteAccountCardTitle,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 13.sp,
-                                    color = AlertRedDark
-                                )
-                                Text(
-                                    text = if (isSuperAdminAccount) {
-                                        strings.deleteAccountSuperAdminBlockedErr
-                                    } else {
-                                        strings.deleteAccountCardSub
-                                    },
-                                    fontSize = 11.sp,
-                                    color = Color(0xFF7F1D1D)
-                                )
-                            }
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                viewModel.clearDeleteAccountError()
-                                isDeleteAccountDialogOpen = true
-                            },
-                            enabled = !isSuperAdminAccount && !uiState.isDeletingAccount,
-                            colors = appOutlinedButtonColors(
-                                contentColor = AlertRedDark,
-                                containerColor = Color.White
-                            ),
-                            border = BorderStroke(1.2.dp, AlertRed.copy(alpha = 0.8f)),
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = ResponsiveButtonContentPadding,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .testTag("settings_delete_account_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.DeleteForever,
-                                contentDescription = null,
-                                tint = AlertRedDark,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = strings.deleteAccountCardTitle,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = AlertRedDark,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
+        SettingsPrivacyLegalSectionCard(
+            isSuperAdminAccount = isSuperAdminAccount,
+            isDeletingAccount = uiState.isDeletingAccount,
+            onOpenPrivacyPolicy = { isPrivacySummaryDialogOpen = true },
+            onOpenDeleteAccount = {
+                viewModel.clearDeleteAccountError()
+                isDeleteAccountDialogOpen = true
             }
-        }
+        )
         }
     }
 
@@ -1620,7 +1446,7 @@ private fun UpiSecurityUpdateDialog(
                             )
                             Text(
                                 text = strings.settingsUpiSecuritySection,
-                                fontSize = 10.sp,
+                                fontSize = 11.5.sp,
                                 color = TextSecondary
                             )
                         }
@@ -1638,8 +1464,8 @@ private fun UpiSecurityUpdateDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(text = "${strings.authOwnerNameLabel.replace("*", "").trim()}: ${currentProfile.ownerName} • $maskedMobile", fontSize = 11.sp, color = Color(0xFF475569))
-                        Text(text = "UPI ID: ${currentProfile.upiVpa}", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = BrandTealDark)
+                        Text(text = "${strings.authOwnerNameLabel.replace("*", "").trim()}: ${currentProfile.ownerName} • $maskedMobile", fontSize = 12.sp, color = Color(0xFF475569))
+                        Text(text = "UPI ID: ${currentProfile.upiVpa}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = BrandTealDark)
                     }
                 }
 
@@ -1741,7 +1567,7 @@ private fun UpiSecurityUpdateDialog(
                             "hi" -> "यदि आपने कस्टम PIN सेट नहीं किया है, तो डिफ़ॉल्ट PIN '1234' का उपयोग करें।"
                             else -> "Default PIN is '1234' if you haven't set a custom PIN yet."
                         },
-                        fontSize = 10.sp,
+                        fontSize = 11.5.sp,
                         color = Color(0xFF64748B)
                     )
                 }
@@ -1749,7 +1575,7 @@ private fun UpiSecurityUpdateDialog(
                 if (errorMsg != null) {
                     Text(
                         text = (errorMsg ?: "").toEnglishDigits(),
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = AlertRedDark,
                         modifier = Modifier.testTag("upi_security_error_text")
@@ -1912,7 +1738,7 @@ private fun ChangeSecurityPinDialog(
                 )
 
                 if (errorMsg != null) {
-                    Text(text = (errorMsg ?: "").toEnglishDigits(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AlertRedDark)
+                    Text(text = (errorMsg ?: "").toEnglishDigits(), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AlertRedDark)
                 }
 
                 Button(
@@ -1932,6 +1758,160 @@ private fun ChangeSecurityPinDialog(
                 }
             }
         }
+        }
+    }
+}
+
+@Composable
+private fun SettingsPrivacyLegalSectionCard(
+    isSuperAdminAccount: Boolean,
+    isDeletingAccount: Boolean,
+    onOpenPrivacyPolicy: () -> Unit,
+    onOpenDeleteAccount: () -> Unit
+) {
+    val strings = LocalAppStrings.current
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.5.dp, CardBorderHighlightTeal),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("settings_privacy_legal_section")
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(BrandTealPrimary.copy(alpha = 0.12f))
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Policy,
+                        contentDescription = null,
+                        tint = BrandTealPrimary
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = strings.settingsPrivacyLegalSection,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.5.sp,
+                        color = Color(0xFF0F172A)
+                    )
+                    Text(
+                        text = strings.settingsPrivacyLegalSub,
+                        fontSize = 12.sp,
+                        color = TextSecondary
+                    )
+                }
+            }
+
+            // Single merged Privacy Policy entry point (opens In-App Summary dialog with browser link)
+            Button(
+                onClick = onOpenPrivacyPolicy,
+                colors = appFilledButtonColors(BrandTealDark),
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = ResponsiveButtonContentPadding,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("settings_privacy_policy_summary_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Policy,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = strings.privacyPolicyTitle,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            HorizontalDivider(color = Color(0xFFE2E8F0))
+
+            // Permanent Account Deletion Card (Google Play Account Deletion Policy)
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color(0xFFFEF2F2),
+                border = BorderStroke(1.dp, Color(0xFFFECACA)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteForever,
+                            contentDescription = null,
+                            tint = AlertRedDark,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = strings.deleteAccountCardTitle,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 13.5.sp,
+                                color = AlertRedDark
+                            )
+                            Text(
+                                text = if (isSuperAdminAccount) {
+                                    strings.deleteAccountSuperAdminBlockedErr
+                                } else {
+                                    strings.deleteAccountCardSub
+                                },
+                                fontSize = 12.sp,
+                                color = Color(0xFF7F1D1D)
+                            )
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = onOpenDeleteAccount,
+                        enabled = !isSuperAdminAccount && !isDeletingAccount,
+                        colors = appOutlinedButtonColors(
+                            contentColor = AlertRedDark,
+                            containerColor = Color.White
+                        ),
+                        border = BorderStroke(1.2.dp, AlertRed.copy(alpha = 0.8f)),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = ResponsiveButtonContentPadding,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("settings_delete_account_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteForever,
+                            contentDescription = null,
+                            tint = AlertRedDark,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = strings.deleteAccountCardTitle,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = AlertRedDark,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
         }
     }
 }
